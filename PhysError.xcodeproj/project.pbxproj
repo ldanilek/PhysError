@@ -15,6 +15,15 @@
 		9B70E78C19F1914D003C6431 /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9B70E78B19F1914D003C6431 /* Images.xcassets */; };
 		9B70E78F19F1914D003C6431 /* LaunchScreen.xib in Resources */ = {isa = PBXBuildFile; fileRef = 9B70E78D19F1914D003C6431 /* LaunchScreen.xib */; };
 		9B70E79B19F1914D003C6431 /* PhysErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E79A19F1914D003C6431 /* PhysErrorTests.swift */; };
+		9B70E7A719F19B40003C6431 /* Project.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A619F19B40003C6431 /* Project.swift */; };
+		9B70E7AB19F1A51E003C6431 /* ComplexMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A819F1A51E003C6431 /* ComplexMath.swift */; };
+		9B70E7AC19F1A51E003C6431 /* ComplexMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A819F1A51E003C6431 /* ComplexMath.swift */; };
+		9B70E7AD19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */; };
+		9B70E7AE19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */; };
+		9B70E7AF19F1A51E003C6431 /* StringMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7AA19F1A51E003C6431 /* StringMath.swift */; };
+		9B70E7B019F1A51E003C6431 /* StringMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7AA19F1A51E003C6431 /* StringMath.swift */; };
+		9B70E7B319F1A54A003C6431 /* Bag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B219F1A54A003C6431 /* Bag.swift */; };
+		9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B219F1A54A003C6431 /* Bag.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,6 +49,11 @@
 		9B70E79419F1914D003C6431 /* PhysErrorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhysErrorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B70E79919F1914D003C6431 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9B70E79A19F1914D003C6431 /* PhysErrorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysErrorTests.swift; sourceTree = "<group>"; };
+		9B70E7A619F19B40003C6431 /* Project.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Project.swift; sourceTree = "<group>"; };
+		9B70E7A819F1A51E003C6431 /* ComplexMath.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ComplexMath.swift; sourceTree = "<group>"; };
+		9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhysicalMeasurement.swift; sourceTree = "<group>"; };
+		9B70E7AA19F1A51E003C6431 /* StringMath.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StringMath.swift; sourceTree = "<group>"; };
+		9B70E7B219F1A54A003C6431 /* Bag.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Bag.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +102,8 @@
 				9B70E78B19F1914D003C6431 /* Images.xcassets */,
 				9B70E78D19F1914D003C6431 /* LaunchScreen.xib */,
 				9B70E78119F1914D003C6431 /* PhysError.xcdatamodeld */,
+				9B70E7A619F19B40003C6431 /* Project.swift */,
+				9B70E7B119F1A527003C6431 /* Model */,
 				9B70E77D19F1914D003C6431 /* Supporting Files */,
 			);
 			path = PhysError;
@@ -116,6 +132,17 @@
 				9B70E79919F1914D003C6431 /* Info.plist */,
 			);
 			name = "Supporting Files";
+			sourceTree = "<group>";
+		};
+		9B70E7B119F1A527003C6431 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				9B70E7A819F1A51E003C6431 /* ComplexMath.swift */,
+				9B70E7B219F1A54A003C6431 /* Bag.swift */,
+				9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */,
+				9B70E7AA19F1A51E003C6431 /* StringMath.swift */,
+			);
+			name = Model;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -220,8 +247,13 @@
 			files = (
 				9B70E78319F1914D003C6431 /* PhysError.xcdatamodeld in Sources */,
 				9B70E78019F1914D003C6431 /* AppDelegate.swift in Sources */,
+				9B70E7AB19F1A51E003C6431 /* ComplexMath.swift in Sources */,
+				9B70E7A719F19B40003C6431 /* Project.swift in Sources */,
+				9B70E7AF19F1A51E003C6431 /* StringMath.swift in Sources */,
 				9B70E78519F1914D003C6431 /* MasterViewController.swift in Sources */,
 				9B70E78719F1914D003C6431 /* DetailViewController.swift in Sources */,
+				9B70E7B319F1A54A003C6431 /* Bag.swift in Sources */,
+				9B70E7AD19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -229,7 +261,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */,
+				9B70E7B019F1A51E003C6431 /* StringMath.swift in Sources */,
+				9B70E7AC19F1A51E003C6431 /* ComplexMath.swift in Sources */,
 				9B70E79B19F1914D003C6431 /* PhysErrorTests.swift in Sources */,
+				9B70E7AE19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
