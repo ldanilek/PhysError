@@ -8,7 +8,15 @@
 
 import Foundation
 
-class Archive: NSCoding, NSCopying {
+extension Array {
+    func appended(val: T)->Array<T> {
+        var arr = self
+        arr.append(val)
+        return arr
+    }
+}
+
+class Archive: NSObject, NSCoding, NSCopying {
     let objcObject: AnyObject //should be a property list of Objective-C Objects
     let archiveKey = "Archive Objective-C Object"
     init(obj: AnyObject) {

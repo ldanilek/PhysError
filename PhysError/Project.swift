@@ -16,8 +16,26 @@ class Project: NSManagedObject {
     @NSManaged var name: String
     @NSManaged var valueData: NSData
     
-    func newValue() {
-        self.values = self.values + PhysicalValue(name: "x", formula: nil, values: nil, value: nil)
+    func setFormula(formula: String, atIndex index: Int) {
+        var data = self.values
+        data[index] = PhysicalValue(name: data[index].name, formula:formula, values: nil)
+        self.values = data
+    }
+    func setValues(values: [M], atIndex index: Int) {
+        var data = self.values
+        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: values)
+        self.values = data
+    }
+    func setName(name: String, atIndex index: Int) {
+        var data = self.values
+        data[index] = PhysicalValue(name: name, formula: data[index].formula, values: data[index].values)
+        self.values = data
+    }
+    func newFormula() {
+        self.values = self.values.appended(PhysicalValue(name: "f", formula: "", values: nil))
+    }
+    func newValues() {
+        self.values = self.values.appended(PhysicalValue(name: "x", formula: nil, values: [M(v:0), M(v: 4), M(v: 10), M(v: 23), M(v: 0.2), M(v: 3, e: 4), M(v: 3), M(v:0), M(v: 4), M(v: 10), M(v: 23), M(v: 0.2), M(v: 3, e: 4), M(v: 3)]))
     }
     func removeValueAtIndex(ind: Int) {
         var data: NSMutableArray = self.valuesData.mutableCopy() as NSMutableArray

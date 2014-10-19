@@ -733,15 +733,6 @@ func subPartial(fe: FE, m: M, vars: [Variable: M]) -> Formula {
     return Formula(.Identity, M(0))
 }
 
-func contains(varlist: [M], variable: M) -> Bool {
-    for mvar in varlist {
-        if mvar == variable {
-            return true
-        }
-    }
-    return false
-}
-
 func combineVariables(m: FE, n: FE, inputVars: [Variable : M]) -> [M] {
     var vars: [M] = m.values(inputVars)
     for nvar in n.values(inputVars) {
