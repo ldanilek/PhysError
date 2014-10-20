@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9B54BFA319F487D9002EDE0E /* PhysicsUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */; };
+		9B54BFA419F487D9002EDE0E /* PhysicsUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */; };
 		9B70E78019F1914D003C6431 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E77F19F1914D003C6431 /* AppDelegate.swift */; };
 		9B70E78319F1914D003C6431 /* PhysError.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E78119F1914D003C6431 /* PhysError.xcdatamodeld */; };
 		9B70E78519F1914D003C6431 /* MasterViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E78419F1914D003C6431 /* MasterViewController.swift */; };
@@ -26,6 +28,7 @@
 		9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B219F1A54A003C6431 /* Bag.swift */; };
 		9B70E7B619F20C4B003C6431 /* ValuesEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */; };
 		9B70E7B819F20CA9003C6431 /* FormulaEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B719F20CA9003C6431 /* FormulaEditViewController.swift */; };
+		9B95C3E219F3B1610070CD7F /* UnitsEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B95C3E119F3B1610070CD7F /* UnitsEditViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +42,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PhysicsUnits.swift; sourceTree = "<group>"; };
 		9B70E77A19F1914D003C6431 /* PhysError.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhysError.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B70E77E19F1914D003C6431 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9B70E77F19F1914D003C6431 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -58,6 +62,7 @@
 		9B70E7B219F1A54A003C6431 /* Bag.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Bag.swift; sourceTree = "<group>"; };
 		9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ValuesEditViewController.swift; sourceTree = "<group>"; };
 		9B70E7B719F20CA9003C6431 /* FormulaEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FormulaEditViewController.swift; sourceTree = "<group>"; };
+		9B95C3E119F3B1610070CD7F /* UnitsEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnitsEditViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +109,7 @@
 				9B70E78619F1914D003C6431 /* DetailViewController.swift */,
 				9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */,
 				9B70E7B719F20CA9003C6431 /* FormulaEditViewController.swift */,
+				9B95C3E119F3B1610070CD7F /* UnitsEditViewController.swift */,
 				9B70E78819F1914D003C6431 /* Main.storyboard */,
 				9B70E78B19F1914D003C6431 /* Images.xcassets */,
 				9B70E78D19F1914D003C6431 /* LaunchScreen.xib */,
@@ -145,6 +151,7 @@
 			children = (
 				9B70E7A819F1A51E003C6431 /* ComplexMath.swift */,
 				9B70E7B219F1A54A003C6431 /* Bag.swift */,
+				9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */,
 				9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */,
 				9B70E7AA19F1A51E003C6431 /* StringMath.swift */,
 			);
@@ -252,6 +259,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9B70E7B619F20C4B003C6431 /* ValuesEditViewController.swift in Sources */,
+				9B54BFA319F487D9002EDE0E /* PhysicsUnits.swift in Sources */,
 				9B70E78319F1914D003C6431 /* PhysError.xcdatamodeld in Sources */,
 				9B70E78019F1914D003C6431 /* AppDelegate.swift in Sources */,
 				9B70E7AB19F1A51E003C6431 /* ComplexMath.swift in Sources */,
@@ -259,6 +267,7 @@
 				9B70E7AF19F1A51E003C6431 /* StringMath.swift in Sources */,
 				9B70E7B819F20CA9003C6431 /* FormulaEditViewController.swift in Sources */,
 				9B70E78519F1914D003C6431 /* MasterViewController.swift in Sources */,
+				9B95C3E219F3B1610070CD7F /* UnitsEditViewController.swift in Sources */,
 				9B70E78719F1914D003C6431 /* DetailViewController.swift in Sources */,
 				9B70E7B319F1A54A003C6431 /* Bag.swift in Sources */,
 				9B70E7AD19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */,
@@ -270,6 +279,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */,
+				9B54BFA419F487D9002EDE0E /* PhysicsUnits.swift in Sources */,
 				9B70E7B019F1A51E003C6431 /* StringMath.swift in Sources */,
 				9B70E7AC19F1A51E003C6431 /* ComplexMath.swift in Sources */,
 				9B70E79B19F1914D003C6431 /* PhysErrorTests.swift in Sources */,
@@ -459,6 +469,7 @@
 				9B70E7A019F1914D003C6431 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		9B70E7A119F1914D003C6431 /* Build configuration list for PBXNativeTarget "PhysErrorTests" */ = {
 			isa = XCConfigurationList;
@@ -467,6 +478,7 @@
 				9B70E7A319F1914D003C6431 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 

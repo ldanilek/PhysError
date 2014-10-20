@@ -16,26 +16,34 @@ class Project: NSManagedObject {
     @NSManaged var name: String
     @NSManaged var valueData: NSData
     
+    var calculator: Calculator {
+        return Calculator(self.values)
+    }
     func setFormula(formula: String, atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: data[index].name, formula:formula, values: nil)
+        data[index] = PhysicalValue(name: data[index].name, formula:formula, values: nil, finalUnits: nil)
         self.values = data
     }
     func setValues(values: [M], atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: values)
+        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: values, finalUnits: data[index].finalUnits)
+        self.values = data
+    }
+    func setFinalUnits(finalUnits: Conversion, atIndex index: Int) {
+        var data = self.values
+        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: data[index].values, finalUnits:finalUnits)
         self.values = data
     }
     func setName(name: String, atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: name, formula: data[index].formula, values: data[index].values)
+        data[index] = PhysicalValue(name: name, formula: data[index].formula, values: data[index].values, finalUnits: data[index].finalUnits)
         self.values = data
     }
     func newFormula() {
-        self.values = self.values.appended(PhysicalValue(name: "f", formula: "", values: nil))
+        self.values = self.values.appended(PhysicalValue(name: "f", formula: "", values: nil, finalUnits: nil))
     }
     func newValues() {
-        self.values = self.values.appended(PhysicalValue(name: "x", formula: nil, values: [M(v:0), M(v: 4), M(v: 10), M(v: 23), M(v: 0.2), M(v: 3, e: 4), M(v: 3), M(v:0), M(v: 4), M(v: 10), M(v: 23), M(v: 0.2), M(v: 3, e: 4), M(v: 3)]))
+        self.values = self.values.appended(PhysicalValue(name: "x", formula: nil, values: [M(v:0)], finalUnits: [:]))
     }
     func removeValueAtIndex(ind: Int) {
         var data: NSMutableArray = self.valuesData.mutableCopy() as NSMutableArray
@@ -50,7 +58,7 @@ class Project: NSManagedObject {
             self.valueData = NSKeyedArchiver.archivedDataWithRootObject(newValue)
         }
     }
-    var values: Array<PhysicalValue> {
+    var values: [PhysicalValue] {
         get {
             var storedArray: NSArray = self.valuesData
             var newArray = [PhysicalValue]()

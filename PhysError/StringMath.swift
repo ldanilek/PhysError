@@ -29,10 +29,11 @@ extension String {
             return substringWithRange(Range(start: start, end: end))
     }
     
-    func computed(_ vars: [Variable: M]=[:]) -> M {
-        return self.formula().computed()
+    func computed(_ vars: [Variable: M]=[:]) -> M? {
+        return self.formula().computed(vars)
     }
     
+    //TODO: Error checking
     func formula(var _ subs: [String: Formula] = [:]) -> Formula {
         //go through and replace all instances of parentheses with substitutions. substitutions have a prefix followed by an increasing integer.
         //this is a recursive function. first check if self has been simplified to a substitution
@@ -130,8 +131,10 @@ extension String {
             return Formula(.Negate, self.substringFromIndex(advance(startIndex, 1)).formula(subs))
         }
         
-        var valueMustBe = self.toDouble()!
-        return Formula(.Identity, M(v: valueMustBe))
+        if let valueMustBe = self.toDouble() {
+            return Formula(.Identity, M(v: valueMustBe))
+        }
+        return Formula(.Identity, Variable(str: self))
     }
 }
 
@@ -144,6 +147,6 @@ func countElements(s: String?) -> Int {
 
 extension String {
     func toDouble() -> Double? {
-        return NSNumberFormatter().numberFromString(self)!.doubleValue
+        return NSNumberFormatter().numberFromString(self)?.doubleValue
     }
 }

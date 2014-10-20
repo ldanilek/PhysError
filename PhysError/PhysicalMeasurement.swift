@@ -8,295 +8,20 @@
 
 import Foundation
 
-//import CollectionsFramework
-//linking with the collections framework is not working, so I'll reference the files from that project directly.
-//Important: don't change any files linked from CollectionsFramework! Change them from that project, if needed, but not from MultiMathFramework.
-
-enum UnitType: Int {
-    case Distance=0, Time, Mass, Angle, Current
-    
-    var defaultUnit: Unit {
-        switch self {
-        case .Distance:
-            return .Meters
-        case .Time:
-            return .Seconds
-        case .Mass:
-            return .Kilograms
-        case .Angle:
-            return .Radians
-        case .Current:
-            return .Amperes
-        }
-    }
-}
-
-extension UnitType: Storable {
-    init(archive: Archive) {
-        var raw = Int(archive.objcObject as NSNumber)
-        self = UnitType.fromRaw(raw)!
-    }
-    func encode() -> Archive {
-        return Archive(obj: NSNumber(integer: self.toRaw()))
-    }
-}
-
-enum Unit : Int, Printable {
-    case Meters = 0, Kilometers, Miles, Decimeters, Centimeters, Millimeters
-    case Seconds, Hours
-    case Kilograms, Grams
-    case Degrees, Radians
-    case Amperes
-    //tried to include temperature units, but the offset was too confusing.
-    
-    //convert to the default unit.
-    //multiply conversion by the value to get answer in default units.
-    var conversion: Double {
-        var factor: Double = 0 // factor * default unit = given unit, so multiplying by factor converts given unit into default unit
-        switch self {
-        case .Meters, .Seconds, .Kilograms, .Radians, .Amperes:
-            factor = 1.0
-        case .Decimeters:
-            factor = 0.1
-        case .Kilometers:
-            factor = 1000.0
-        case .Miles:
-            factor = 1609.344
-        case .Hours:
-            factor = 3600.0
-        case .Grams:
-            factor = 0.001
-        case .Degrees:
-            factor = π/180
-        case .Centimeters:
-            factor = 0.01
-        case .Millimeters:
-            factor = 0.01
-        }
-        return factor
-    }
-    
-    var type: UnitType {
-        switch self {
-        case .Miles, .Kilometers, .Meters, .Centimeters, .Millimeters, .Decimeters:
-            return .Distance
-        case .Seconds, .Hours:
-            return .Time
-        case .Kilograms, .Grams:
-            return .Mass
-        case .Degrees, .Radians:
-            return .Angle
-        case .Amperes:
-            return .Current
-        }
-    }
-    
-    var description: String {
-        switch self {
-        case .Meters:
-            return "m"
-        case .Seconds:
-            return "s"
-        case .Kilograms:
-            return "kg"
-        case Radians:
-            return "rad"
-        case .Kilometers:
-            return "km"
-        case .Miles:
-            return "mi"
-        case .Hours:
-            return "hr"
-        case .Grams:
-            return "g"
-        case .Degrees:
-            return "°"
-        case .Centimeters:
-            return "cm"
-        case .Millimeters:
-            return "mm"
-        case .Amperes:
-            return "A"
-        case .Decimeters:
-            return "dm"
-            }
-    }
-}
-
-extension Unit: Storable {
-    init(archive: Archive) {
-        var raw = Int(archive.objcObject as NSNumber)
-        self = Unit.fromRaw(raw)!
-    }
-    func encode() -> Archive {
-        return Archive(obj: NSNumber(integer: self.toRaw()))
-    }
-}
-
-//units is actually a bag of UnitTypes.
-//important: immutable
-//better using UnitTypes instead of straight units because won't end up with something like mi/km as units, instead everything possible will cancel out.
-struct Units : Equatable, Storable {
-    let units: Bag<UnitType>
-    init() {
-        units = Bag()
-    }
-    init(_ units: Bag<UnitType>) {
-        self.units = units
-    }
-    init(_ units: [UnitType: Int]) {
-        self.units = Bag(units)
-    }
-    init(_ unit: UnitType) {
-        self.units = Bag([unit: 1])
-    }
-    var printable: String {
-        return "\(units.data)"
-    }
-    init(archive: Archive) {
-        self.units = Bag<UnitType>(archive: archive)
-    }
-    func encode() -> Archive {
-        return self.units.encode()
-    }
-}
-let unitless = Units()
-func * (u: Units, v: Units) -> Units {
-    return Units(u.units*v.units)
-}
-func *= (inout u: Units, v: Units) {
-    u = Units(u.units*v.units)
-}
-func / (u: Units, v: Units) -> Units {
-    return Units(u.units/v.units)
-}
-func /= (inout u: Units, v: Units) {
-    u = Units(u.units/v.units)
-}
-func *= (inout u: Units, o: UnitType) {
-    u = Units(u.units * o)
-}
-func /= (inout u: Units, o: UnitType) {
-    u = Units(u.units / o)
-}
-func * (u: Units, o: UnitType) -> Units {
-    return Units(u.units*o)
-}
-func ** (u: Units, p: Double) -> Units {
-    //to raise units to a power p, multiply the multiplicity of each unit by p
-    return Units(u.units**p)
-}
-func / (u: Units, o: UnitType) -> Units {
-    return Units(u.units/o)
-}
-func pow(u: UnitType, m: Int) -> Units {
-    return Units(Bag().added(object: u, multiplicity: m))
-}
-
-func pow(u: Unit, m: Int) -> SpecificUnits {
-    return SpecificUnits(Bag().added(object: u, multiplicity: m))
-}
-func *= (inout u: SpecificUnits, v: SpecificUnits) {
-    u = SpecificUnits(u.units*v.units)
-}
-func * (u: SpecificUnits, o: Unit) -> SpecificUnits {
-    return SpecificUnits(u.units * o)
-}
-func * (o: Unit, u: SpecificUnits) -> SpecificUnits {
-    return SpecificUnits(u.units * o)
-}
-func * (o: SpecificUnits, u: SpecificUnits) -> SpecificUnits {
-    return SpecificUnits(o.units * u.units)
-}
-func / (u: SpecificUnits, o: Unit) -> SpecificUnits {
-    return SpecificUnits(u.units / o)
-}
-func / (o: Unit, u:SpecificUnits) -> SpecificUnits {
-    return SpecificUnits(Bag([o: 1]) / u.units)
-}
-func / (o: SpecificUnits, u: SpecificUnits) -> SpecificUnits {
-    return SpecificUnits(o.units / u.units)
-}
-func * (u: Unit, o: Unit) -> SpecificUnits {
-    return SpecificUnits(Bag([u: 1, o: 1]))
-}
-func / (u: Unit, o: Unit) -> SpecificUnits {
-    return SpecificUnits(Bag([u: 1, o: -1]))
-}
-func ** (u: Unit, p: Int) -> SpecificUnits {
-    return SpecificUnits(Bag([u: p]))
-}
-
-func == (u: Units, v: Units) -> Bool {
-    return u.units == v.units
-}
-
-struct SpecificUnits : Equatable, Printable {
-    let units: Bag<Unit>
-    init() {
-        units = Bag()
-    }
-    init(_ units: Bag<Unit>) {
-        self.units = units
-    }
-    init(_ units: [Unit: Int]) {
-        self.units = Bag(units)
-    }
-    init(_ unit: Unit) {
-        self.units = Bag([unit: 1])
-    }
-    
-    var description: String {
-        return "\(units)"
-    }
-}
-//to make the syntax look nicer
-//Wikipedia: In the SI system, there are seven fundamental units: kilogram, meter, candela, second, ampere, kelvin, and mole.
-//fundamental units (just shortcuts)
-let meters = Unit.Meters
-let miles = Unit.Miles
-let hours = Unit.Hours
-let hour = Unit.Hours
-let second = Unit.Seconds
-let seconds = Unit.Seconds
-let kilometers = Unit.Kilometers
-let degrees = Unit.Degrees
-let centimeters = Unit.Centimeters
-let grams = Unit.Grams
-let kilograms = Unit.Kilograms
-let amps = Unit.Amperes
-
-//derived units
-let newtons = kilograms*meters/second**2
-let joules = newtons * meters
-let watts = joules/second
-let volts = watts / amps
-let ohms = watts / amps**2
-let hertz = second**(-1)
-let liter = Unit.Decimeters**3
-
-//speed of light is c velocity. Don't want to use c, because that will cause all sorts of conflicts
-let cv = 299792458 * meters/second //this value has no error, because meters are defined to make this exactly true
-//planck's constant is important. use reduced here instead? the wikipedia page mentions uncertainty but I don't understand the notation
-let hP = 6.62606957e-34 * joules*seconds
-
 func lorentz(v: FE) -> Formula {
     var insqrt = 1.m - v**2.m/cv**2.m
     var thesqrt = sqrt(insqrt)
     return 1.m / thesqrt
 }
 
-func == (u: SpecificUnits, v: SpecificUnits) -> Bool {
-    return u.units==v.units
-}
-
 //mathematical functions given FE (formula elements) return formulae
 //necessary to create a formula for a calculation before evaluating to make sure all error propogation is accurate.
 protocol FE : Printable {
-    func computed(vars: [Variable: M]) -> M
-    func computedIgnoringError(vars: [Variable: M]) -> M
-    func computedIgnoringErrorAndUnits(vars: [Variable: M]) -> M
+    func computed(vars: [Variable: M]) -> M?
+    func computedIgnoringError(vars: [Variable: M]) -> M?
+    func computedIgnoringErrorAndUnits(vars: [Variable: M]) -> M?
     func values(vars: [Variable: M]) -> [M]
+    func variables() -> [Variable]
 }
 
 //physical measurement. represents value, error, and units
@@ -306,25 +31,11 @@ struct M : FE, Equatable, Similarity, Printable, Storable {
     let e: Double
     let u: Units
     
-    init(_ v: Double, e: Double = 0, units:SpecificUnits = SpecificUnits()) {
-        var accumulatedConversion: Double = 1
-        var accumulatedUnits: Units = unitless
-        for (unit, power) in units.units.data {
-            accumulatedConversion *= pow(unit.conversion, Double(power))
-            if unit.type != UnitType.Angle { //angle is actually unitless, when converted to radians.
-                accumulatedUnits *= pow(unit.type, power)
-            }
-        }
-        self.v = v*accumulatedConversion
-        self.e = e*accumulatedConversion
-        self.u = accumulatedUnits
-    }
-    
     init(archive: Archive) {
         var nsdict = (archive.objcObject as NSDictionary)
         self.v = Double(nsdict["v"] as NSNumber)
         self.e = Double(nsdict["e"] as NSNumber)
-        self.u = Units(archive: (nsdict["u"] as Archive))
+        self.u = Units(archive: (nsdict["u"]! as Archive))
     }
     
     func encode() -> Archive {
@@ -344,38 +55,24 @@ struct M : FE, Equatable, Similarity, Printable, Storable {
         self.u = units
     }
     
-    func computed(vars: [Variable : M]) -> M {
+    func computed(vars: [Variable : M]) -> M? {
         return self
     }
-    func computedIgnoringError(vars: [Variable : M]) -> M {
+    func computedIgnoringError(vars: [Variable : M]) -> M? {
         return self
     }
-    func computedIgnoringErrorAndUnits(vars: [Variable : M]) -> M {
+    func computedIgnoringErrorAndUnits(vars: [Variable : M]) -> M? {
         return self
     }
     func values(vars: [Variable : M]) -> [M] {
         return [self]
     }
-    func withUnits(u: Units) -> M {
-        return M(v: self.v, e:self.e, units: u)
-    }
     
-    func convertTo(_ conversion: [UnitType: Unit] = [:]) -> MOut {
-        var accumulatedConversion: Double = 1
-        var accumulatedUnits = SpecificUnits()
-        for (unitType, power) in self.u.units.data {
-            if let unit = conversion[unitType] {
-                assert(unit.type == unitType, "Unit for substitution has to be of the same type as base unit")
-                accumulatedConversion *= pow(unit.conversion, Double(power))
-                accumulatedUnits *= pow(unit, power)
-            } else {
-                accumulatedUnits *= pow(unitType.defaultUnit, power)
-            }
-        }
-        return MOut(self.v/accumulatedConversion, e: self.e/accumulatedConversion, u: accumulatedUnits)
-    }
     var description: String {
         return self.convertTo().description
+    }
+    func variables() -> [Variable] {
+        return []
     }
 }
 
@@ -463,27 +160,30 @@ struct Variable : FE, Printable, Hashable {
         return str.hashValue
     }
     
-    func computed(vars: [Variable : M]) -> M {
+    func computed(vars: [Variable : M]) -> M? {
         if let val = vars[self] {
             return val
         }
-        return M()
+        return nil
     }
     
-    func computedIgnoringError(vars: [Variable : M]) -> M {
+    func computedIgnoringError(vars: [Variable : M]) -> M? {
         return computed(vars)
     }
     
-    func computedIgnoringErrorAndUnits(vars: [Variable : M]) -> M {
+    func computedIgnoringErrorAndUnits(vars: [Variable : M]) -> M? {
         return computed(vars)
     }
     
     func values(vars: [Variable : M]) -> [M] {
-        return [computed(vars)]
+        return [computed(vars) ?? M()]
     }
     
     var description: String {
         return str
+    }
+    func variables() -> [Variable] {
+        return [self]
     }
 }
 
@@ -519,10 +219,13 @@ struct Formula : FE, Printable {
     }
     
     //If error is not needed, like when calculating the partial derivative, use this function instead
-    func computedIgnoringErrorAndUnits(_ vars: [Variable: M]=[:]) -> M {
+    func computedIgnoringErrorAndUnits(_ vars: [Variable: M]=[:]) -> M? {
         var val = M()
-        var m = v1.computedIgnoringErrorAndUnits(vars)
+        var m: M! = v1.computedIgnoringErrorAndUnits(vars)
         var n: M! = v2?.computedIgnoringErrorAndUnits(vars)
+        if m==nil || ((n==nil) != (v2==nil)) {
+            return nil
+        }
         //since the error of val will be ignored, since it's wrong, don't bother calculating it here.
         switch op {
         case .Identity:
@@ -558,10 +261,13 @@ struct Formula : FE, Printable {
     }
     
     //If error is not needed, like when calculating the partial derivative, use this function instead
-    func computedIgnoringError(_ vars: [Variable: M]=[:]) -> M {
-        var val = computedIgnoringErrorAndUnits(vars)
-        var m = v1.computedIgnoringError(vars)
+    func computedIgnoringError(_ vars: [Variable: M]=[:]) -> M? {
+        var val: M! = computedIgnoringErrorAndUnits(vars)
+        var m: M! = v1.computedIgnoringError(vars)
         var n: M! = v2?.computedIgnoringError(vars)
+        if val==nil || m==nil || ((n==nil) != (v2==nil)) {
+            return nil
+        }
         //since the error of val will be ignored, since it's wrong, don't bother calculating it here.
         switch op {
         case .Identity:
@@ -573,37 +279,61 @@ struct Formula : FE, Printable {
             //partial h/partial m = 1/n; partial h / partial n = m/n^2
             return val.withUnits(m.u/n.u)
         case .Add:
-            assert(m.u == n.u, "Cannot add values with different units")
+            //assert(m.u == n.u, "Cannot add values with different units")
+            if m.u != n.u {
+                return nil
+            }
             //the hard part will be calculating the error.
             //h = m + n
             //by propogation of error, sqrt((partial h / partial m * m uncertainty)^2 + (partial h / partial n * n uncertainty)^2) = sqrt(m uncertainty ^2 + n uncertainty^2)
             return val.withUnits(m.u)
         case .Subtract:
-            assert(m.u == n.u, "Cannot subtract values with different units")
+            if m.u != n.u {
+                return nil
+            }
+            //assert(m.u == n.u, "Cannot subtract values with different units")
             return val.withUnits(m.u)
         case .Negate:
             return val.withUnits(m.u)
         case .Power:
             //partial h / partial m = n * m^(n-1)
             //partial h / partial n = ln(m) * m^n
-            assert(n.u == unitless, "Cannot raise to a power with units (I think)")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(n.u == unitless, "Cannot raise to a power with units (I think)")
             return val.withUnits(m.u**n.v)
         case .Ln:
-            assert(m.u == unitless, "Cannot take the natural log of units")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(m.u == unitless, "Cannot take the natural log of units")
             return val
         case .Reciprocal:
             return val.withUnits(unitless / m.u)
         case .Cos:
-            assert(m.u == unitless, "Cannot do cosine of units")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(m.u == unitless, "Cannot do cosine of units")
             return val
         case .Sin:
-            assert(m.u == unitless, "Cannot do sine of units")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(m.u == unitless, "Cannot do sine of units")
             return val
         case .Tan:
-            assert(m.u == unitless, "Cannot do tangent of units")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(m.u == unitless, "Cannot do tangent of units")
             return val
         case .Exp:
-            assert(m.u==unitless, "exp(units) doesn't make sense!")
+            if n.u != unitless {
+                return nil
+            }
+            //assert(m.u==unitless, "exp(units) doesn't make sense!")
             return val
         case .Sqrt:
             return val.withUnits(m.u ** 0.5)
@@ -611,13 +341,19 @@ struct Formula : FE, Printable {
     }
     
     
-    func computed(_ vars: [Variable: M]=[:]) -> M {
+    func computed(_ vars: [Variable: M]=[:]) -> M? {
         //go through, getting the right value and units. then go back and recalculate error
-        var val = computedIgnoringError(vars)
+        var val: M! = computedIgnoringError(vars)
+        if val == nil {
+            return nil
+        }
         //now calculate error with sqrt of sum of squares of (partial * error)
         var sumSquares: Double = 0.0
         for m in self.values(vars) {
-            var partialAtVal = partial(wrt:m, vars: vars).computedIgnoringErrorAndUnits(vars) //error of this will be ignored. units too, which is good because for some reason the units get messed up.
+            var partialAtVal: M! = partial(wrt:m, vars: vars).computedIgnoringErrorAndUnits(vars) //error of this will be ignored. units too, which is good because for some reason the units get messed up.
+            if partialAtVal == nil {
+                return nil
+            }
             sumSquares += partialAtVal.v*partialAtVal.v * m.e*m.e
         }
         return M(v: val.v, e: sqrt(sumSquares), units: val.u)
@@ -669,13 +405,7 @@ struct Formula : FE, Printable {
             return partialm / (2.m * sqrt(m))
         }
     }
-    /*
-    //0 is never needs parethesis around, like unary operations and identity
-    //1 is
-    var needOfParetheses: Int {
-        
-    }
-    */
+    
     var description: String {
         var m = v1.description
         var n: String! = v2?.description
@@ -710,9 +440,22 @@ struct Formula : FE, Printable {
             return "exp(\(m))"
             }
     }
-    func convertTo(units: [UnitType: Unit] = [:], vars: [Variable: M] = [:]) -> MOut {
-        return self.computed(vars).convertTo(units)
+    func convertTo(units: Conversion = [:], vars: [Variable: M] = [:]) -> MOut {
+        return self.computed(vars)!.convertTo(units)
     }
+    func variables() -> [Variable] {
+        return v2==nil ? v1.variables() : combineVariables(v1, v2!)
+    }
+}
+
+func combineVariables(m: FE, n: FE) -> [Variable] {
+    var list = m.variables()
+    for nPossible in n.variables() {
+        if !contains(list, nPossible) {
+            list.append(nPossible)
+        }
+    }
+    return list
 }
 
 func subPartial(fe: FE, m: M, vars: [Variable: M]) -> Formula {
@@ -793,38 +536,6 @@ func ± (x: Int, y: Int) -> M {
     return M(v: Double(x), e: Double(y))
 }
 
-//imagine I have a number 4±2, and then I tell the computer that's actually in feet.
-//I have to make the units [length] and convert the numbers into meters.
-func * (m: M, u: Unit) -> M {
-    return M(v: m.v*u.conversion, e: m.e*u.conversion, units: u.type==UnitType.Angle ? m.u : m.u * u.type)
-}
-func / (m: M, u: Unit) -> M {
-    return M(v: m.v/u.conversion, e: m.e/u.conversion, units: u.type==UnitType.Angle ? m.u : m.u / u.type)
-}
-func * (d: Int, u: Unit) -> M {
-    return M(v: Double(d))*u
-}
-func * (d: Double, u: Unit) -> M {
-    return M(v: d)*u
-}
-func * (d: Double, u: SpecificUnits) -> M {
-    return M(v: d)*u
-}
-func * (d: Int, u: SpecificUnits) -> M {
-    return M(v: Double(d))*u
-}
-func * (var m: M, u: SpecificUnits) -> M {
-    for (unit, power) in u.units.data {
-        m = M(v: m.v*pow(unit.conversion, Double(power)), e: m.e*pow(unit.conversion, Double(power)), units: unit.type==UnitType.Angle ? m.u : m.u * pow(unit.type, power))
-    }
-    return m
-}
-func / (var m: M, u: SpecificUnits) -> M {
-    for (unit, power) in u.units.data {
-        m = M(v: m.v/pow(unit.conversion, Double(power)), e: m.e/pow(unit.conversion, Double(power)), units: unit.type==UnitType.Angle ? m.u : m.u / pow(unit.type, power))
-    }
-    return m
-}
 
 typealias MList = [M]
 
@@ -851,29 +562,23 @@ func listCompute(operation: [M]->FE, columns: MList...) -> MList {
         for column in columns {
             inputs.append(column[index])
         }
-        output.append(operation(inputs).computed([:]))
-    }
-    return output
-}
-func applyUnits(ms: MList, u: SpecificUnits) -> MList {
-    var output: MList = []
-    for input in ms {
-        output.append(input*u)
-    }
-    return output
-}
-func applyUnits(ms: MList, u: Unit) -> MList {
-    var output: MList = []
-    for input in ms {
-        output.append(input*u)
+        output.append(operation(inputs).computed([:])!)
     }
     return output
 }
 
-struct PhysicalValue {
+struct PhysicalValue: Equatable {
     let name: String
     let formula: String?
     let values: [M]?
+    let finalUnits: Conversion?
+}
+
+func == (a: PhysicalValue, b: PhysicalValue) -> Bool {
+    return a.name==b.name && a.formula==b.formula && a.values==b.values && a.finalUnits==b.finalUnits
+}
+func != (a: PhysicalValue, b: PhysicalValue) -> Bool {
+    return !(a==b)
 }
 
 extension PhysicalValue : Storable {
@@ -890,6 +595,16 @@ extension PhysicalValue : Storable {
             }
             self.values = vals
         }
+        var opFinalUnits: NSArray? = dict["final units"] as? NSArray
+        if let finalUnitArray = opFinalUnits {
+            var uns = [UnitType: Unit]()
+            for unitValue in finalUnitArray {
+                var key = UnitType(archive: (unitValue as NSArray)[0] as Archive)
+                var val = Unit(archive: (unitValue as NSArray)[1] as Archive)
+                uns[key] = val
+            }
+            self.finalUnits = uns
+        }
     }
     
     func encode() -> Archive {
@@ -905,6 +620,135 @@ extension PhysicalValue : Storable {
             }
             nsdict["values"] = nsarray
         }
+        if let myunits = finalUnits {
+            var nsarray = NSMutableArray()
+            for (untype, un) in myunits {
+                nsarray.addObject(NSArray(objects: untype.encode(), un.encode()))
+            }
+            nsdict["final units"] = nsarray
+        }
         return Archive(obj: nsdict)
     }
 }
+
+protocol FormulaCalculator {
+    func allFormulae(except formulae: [PhysicalValue]) -> [String: Formula]
+    func valuesForVariable(variable: Variable) -> [M]?
+    func accumulateUnits() -> Conversion
+}
+
+//TODO: Test calculations
+class Calculator: FormulaCalculator {
+    let physicalValues: [PhysicalValue]
+    
+    init(_ vals: [PhysicalValue]) {
+        physicalValues = vals
+    }
+    
+    func accumulateUnits() -> Conversion {
+        var conversion = Conversion()
+        for val in physicalValues {
+            if let uns = val.finalUnits {
+                conversion += uns
+            }
+        }
+        return conversion
+    }
+    
+    func allFormulae(except exempted: [PhysicalValue]) -> [String : Formula] {
+        var dictOfFormulaStrings = [(PhysicalValue, String, String)]()
+        for val in physicalValues {
+            if !contains(exempted, val) {
+                if let form = val.formula {
+                    dictOfFormulaStrings.append((val, val.name, form))
+                }
+            }
+        }
+        var formulae = [String: Formula]()
+        for (val, varName, form) in dictOfFormulaStrings {
+            formulae[varName] = form.formula(self.allFormulae(except: exempted.appended(val)))
+        }
+        return formulae
+    }
+    
+    func valuesForVariable(variable: Variable) -> [M]? {
+        for value in physicalValues {
+            if value.name == variable.str {
+                return value.values
+            }
+        }
+        return nil
+    }
+    
+    func calculate(atIndex index: Int) -> [M]? {
+        return physicalValues[index].outputs(self)
+    }
+    func outputs(atIndex index: Int) -> [MOut]? {
+        return self.calculate(atIndex: index)?.map({ (calculated: M) -> MOut in
+            return calculated.convertTo(self.physicalValues[index].finalUnits ?? self.accumulateUnits())
+        })
+    }
+}
+
+//automatic evaluation of physicalvalue
+extension PhysicalValue: Equatable {
+    
+    func outputs(calc: FormulaCalculator?) -> [M]? {
+        if let knownValues = values {
+            return knownValues
+        } else if let myFormula = self.formula?.formula(calc!.allFormulae(except: [self])) {
+            
+            //get values for all variables
+            var valuesForEachVariable = [Variable: [M]]()
+            var numberOfOutputs = 1
+            for variable in myFormula.variables() {
+                var values = calc?.valuesForVariable(variable)
+                if values == nil {
+                    println("variable \(variable) has no known value")
+                    return nil
+                }
+                valuesForEachVariable[variable] = values
+                numberOfOutputs = max(numberOfOutputs, values!.count)
+            }
+            
+            var outputs = [M]()
+            for outputIndex in 0..<numberOfOutputs {
+                var indexedValuesForEachVariable = [Variable: M]()
+                for (variable, vals) in valuesForEachVariable {
+                    if vals.count<=outputIndex {
+                        indexedValuesForEachVariable[variable] = vals.first
+                    } else {
+                        indexedValuesForEachVariable[variable] = vals[outputIndex]
+                    }
+                }
+                var output = myFormula.computed(indexedValuesForEachVariable)
+                if output == nil {
+                    return nil
+                }
+                outputs.append(output!)
+            }
+            return outputs
+        }
+        return nil
+    }
+    
+    func average(_ calc: FormulaCalculator? = nil) -> M? {
+        if let myValues = values {
+            return mean(myValues)
+        } else if let myCalculatedValues = self.outputs(calc) {
+            return mean(myCalculatedValues)
+        }
+            return nil
+    }
+    
+    func summary(calc: FormulaCalculator? = nil) -> String {
+        var avg = self.average(calc)
+            var toDisplay = avg?.convertTo(finalUnits ?? calc?.accumulateUnits())
+            if let val = toDisplay {
+                return "\(self.name): \(val)"
+            }
+            return self.name
+    }
+}
+
+

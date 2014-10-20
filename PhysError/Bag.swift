@@ -16,6 +16,35 @@ extension Array {
     }
 }
 
+func ==<T: Equatable> (a: [T]?, b: [T]?) -> Bool {
+    if let av = a {
+        if let bv = b {
+            return a! == b!
+        }
+    } else {
+        if let bv = b {
+            
+        } else {
+            return true
+        }
+    }
+    return false
+}
+func ==<T: Equatable, S: Equatable> (a: [T: S]?, b: [T: S]?) -> Bool {
+    if let av = a {
+        if let bv = b {
+            return a! == b!
+        }
+    } else {
+        if let bv = b {
+            
+        } else {
+            return true
+        }
+    }
+    return false
+}
+
 class Archive: NSObject, NSCoding, NSCopying {
     let objcObject: AnyObject //should be a property list of Objective-C Objects
     let archiveKey = "Archive Objective-C Object"
@@ -103,17 +132,20 @@ struct Bag<T: protocol<Hashable, Storable>> : Printable, Storable {
     let dataKey = "Bag data"
     init(archive: Archive) {
         var dictionary = Dictionary<T, Int>()
-        for (valStored, occStored) in (archive.objcObject as NSDictionary) {
-            dictionary[T(archive: (valStored as Archive))] = Int(occStored as NSNumber)
+        for part in (archive.objcObject as NSArray) {
+            var valStored = part[0] as Archive
+            var occStored = part[1] as NSNumber
+            dictionary[T(archive: valStored)] = Int(occStored)
         }
         self.data = dictionary
     }
     func encode() -> Archive {
-        var dictionary = NSMutableDictionary()
+        var arr = NSMutableArray()
         for (obj, occ) in self.data {
-            dictionary[obj.encode()] = NSNumber(integer: occ)
+            var value = NSNumber(integer: occ)
+            arr.addObject(NSArray(objects: obj.encode(), value))
         }
-        return Archive(obj: dictionary)
+        return Archive(obj: arr)
     }
     
     func added(obj: T) -> Bag<T> {

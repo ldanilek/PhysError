@@ -30,6 +30,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
     
     override func viewDidLoad() {
         super.viewDidLoad()
+        self.view.window?.backgroundColor=UIColor.whiteColor()
         // Do any additional setup after loading the view, typically from a nib.
         self.configureView()
         self.clearsSelectionOnViewWillAppear = true
@@ -62,7 +63,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
             return
         }
         let physicalValue = self.project!.values[indexPath.row]
-        cell.textLabel?.text = physicalValue.name
+        cell.textLabel?.text = physicalValue.summary(calc: self.project?.calculator)
     }
     
     // MARK: - Table View
@@ -187,6 +188,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
             var dest = segue.destinationViewController as ValuesEditViewController
             dest.values = project?.values[index].values
             dest.valueIndex = index
+            dest.finalUnits = project?.values[index].finalUnits
             dest.delegate = self
             dest.valuesName = project?.values[index].name
         } else if segue.identifier=="Edit Formula" {
@@ -194,6 +196,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
             var dest = segue.destinationViewController as FormulaEditViewController
             dest.formula = project?.values[index].formula
             dest.formulaIndex = index
+            dest.calculator = self.project?.calculator
             dest.delegate = self
             dest.formulaName = project?.values[index].name
         }
@@ -206,6 +209,11 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
     
     func valuesChanged(values: [M], index: Int) {
         self.project?.setValues(values, atIndex: index)
+        self.projectChanged()
+    }
+    
+    func finalUnitsChanged(fUnits: [UnitType : Unit], index: Int) {
+        self.project?.setFinalUnits(fUnits, atIndex: index)
         self.projectChanged()
     }
     
