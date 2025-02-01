@@ -63,7 +63,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
             return
         }
         let physicalValue = self.project!.values[indexPath.row]
-        cell.textLabel?.text = physicalValue.summary(calc: self.project?.calculator)
+        cell.textLabel.text = physicalValue.summary(calc: self.project?.calculator)
     }
     
     // MARK: - Table View
@@ -105,7 +105,7 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
     }
     
     func projectChanged() {
-        project?.dateEdited = NSDate.date()
+        project?.dateEdited = NSDate()
         var error: NSError? = nil
         if !self.managedObjectContext!.save(&error) {
             // Replace this implementation with code to handle the error appropriately.
@@ -196,7 +196,6 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
             var dest = segue.destinationViewController as FormulaEditViewController
             dest.formula = project?.values[index].formula
             dest.formulaIndex = index
-            dest.calculator = self.project?.calculator
             dest.delegate = self
             dest.formulaName = project?.values[index].name
         }
@@ -220,6 +219,10 @@ class DetailViewController: UITableViewController, UIActionSheetDelegate, Values
     func valueNameChanged(newName: String, index: Int) {
         self.project?.setName(newName, atIndex: index)
         self.projectChanged()
+    }
+    
+    var calculator: Calculator? {
+        return self.project?.calculator
     }
 }
 

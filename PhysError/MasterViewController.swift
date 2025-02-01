@@ -43,14 +43,14 @@ class MasterViewController: UITableViewController, NSFetchedResultsControllerDel
 
     func insertNewObject(sender: AnyObject) {
         let context = self.fetchedResultsController.managedObjectContext
-        let entity = self.fetchedResultsController.fetchRequest.entity
+        let entity = self.fetchedResultsController.fetchRequest.entity!
         let newManagedObject = Project(entity: entity, insertIntoManagedObjectContext: context)
              
         // If appropriate, configure the new managed object.
         // Normally you should use accessor methods, but using KVC here avoids the need to add a custom class to the template.
-        newManagedObject.dateCreated = NSDate.date()
+        newManagedObject.dateCreated = NSDate()
         newManagedObject.values = []
-        newManagedObject.dateEdited = NSDate.date()
+        newManagedObject.dateEdited = NSDate()
         newManagedObject.name = "New Project"
         
         // Save the context.
@@ -117,7 +117,7 @@ class MasterViewController: UITableViewController, NSFetchedResultsControllerDel
 
     func configureCell(cell: UITableViewCell, atIndexPath indexPath: NSIndexPath) {
         let object = self.fetchedResultsController.objectAtIndexPath(indexPath) as Project
-        cell.textLabel?.text = object.name
+        cell.textLabel.text = object.name
     }
 
     // MARK: - Fetched results controller
@@ -151,7 +151,7 @@ class MasterViewController: UITableViewController, NSFetchedResultsControllerDel
     	if !_fetchedResultsController!.performFetch(&error) {
     	     // Replace this implementation with code to handle the error appropriately.
     	     // abort() causes the application to generate a crash log and terminate. You should not use this function in a shipping application, although it may be useful during development. 
-             //println("Unresolved error \(error), \(error.userInfo)")
+             println("Unresolved error \(error), \(error!.userInfo)")
     	     abort()
     	}
         

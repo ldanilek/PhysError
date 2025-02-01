@@ -42,6 +42,7 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
         self.navigationItem.rightBarButtonItem = editValuesButton
         
         scrollView = UIScrollView(frame: self.view.bounds)
+        scrollView.autoresizingMask = UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight
         self.view.addSubview(scrollView)
         scrollView.delegate = self
         
@@ -108,7 +109,7 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
         scrollView.addSubview(valueField)
         valueField.borderStyle = UITextBorderStyle.Bezel
         var m = self.values![index]
-        valueField.text = "\(m.convertTo(finalUnits!).v)"
+        valueField.text = "\(m.convertTo(finalUnits!, rounding: false).v)"
         valueField.keyboardType=UIKeyboardType.NumbersAndPunctuation
         valueField.delegate = self
         valueField.autocorrectionType=UITextAutocorrectionType.No
@@ -126,7 +127,7 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
         var errorField = UITextField(frame: CGRect(x: valSize, y: self.insertButtonHeight + self.layerHeight*CGFloat(index), width: errorSize, height: self.fieldHeight))
         scrollView.addSubview(errorField)
         var m = self.values![index]
-        errorField.text = "\(m.convertTo(finalUnits!).e)"
+        errorField.text = "\(m.convertTo(finalUnits!, rounding: false).e)"
         errorField.borderStyle = UITextBorderStyle.Bezel
         errorField.keyboardType = UIKeyboardType.NumbersAndPunctuation
         errorField.autocorrectionType=UITextAutocorrectionType.No
@@ -356,11 +357,15 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
     }
     
     func pickUnits(units: SpecificUnits, conversion: [UnitType : Unit]) {
+        var currentUnits = self.values!.first!.convertTo(finalUnits).u
         finalUnits = conversion
         delegate?.finalUnitsChanged(finalUnits!, index: valueIndex!)
         var newValues = [M]()
         for m in values! {
-            newValues.append(m.withUnits(unitless) * units)
+            //I want the displayed value of m to not change.
+            //so if M is 10 kilometers and I want it to be 10 miles. m has v of 10000 and it should change to value of 16,093.44
+            //therefore I can't just strip the units, I have to divide by the current specific units
+            newValues.append(m / currentUnits * units)
         }
         values = newValues
         delegate?.valuesChanged(values!, index: valueIndex!)

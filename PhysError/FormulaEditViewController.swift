@@ -12,13 +12,13 @@ import UIKit
 protocol FormulaEditorDelegate {
     func formulaChanged(formula: String, index: Int)
     func valueNameChanged(newName: String, index: Int)
+    var calculator: Calculator? {get}
 }
 
 class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UITextFieldDelegate {
     var formulaIndex: Int?
     var formulaName: String!
     var formula: String?
-    var calculator: Calculator?
     var scrollView: UIScrollView!
     var delegate: FormulaEditorDelegate?
     var formulaTextField: UITextField?
@@ -39,20 +39,23 @@ class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UIText
         NSNotificationCenter.defaultCenter().addObserverForName(UIKeyboardWillShowNotification, object: self.view.window, queue: NSOperationQueue.mainQueue()) { (note: NSNotification!) -> Void in
             var keyboardFrame = note.userInfo![UIKeyboardFrameEndUserInfoKey]!.CGRectValue()
             self.keyboardHeight = keyboardFrame.size.height
+            self.setScrollViewFrame()
         }
         
         NSNotificationCenter.defaultCenter().addObserverForName(UIKeyboardWillChangeFrameNotification, object: self.view.window, queue: NSOperationQueue.mainQueue()) { (note: NSNotification!) -> Void in
             var keyboardFrame = note.userInfo![UIKeyboardFrameEndUserInfoKey]!.CGRectValue()
             self.keyboardHeight = keyboardFrame.size.height
+            self.setScrollViewFrame()
         }
         
         NSNotificationCenter.defaultCenter().addObserverForName(UIKeyboardWillHideNotification, object: self.view.window, queue: NSOperationQueue.mainQueue()) { (note: NSNotification!) -> Void in
             self.keyboardHeight = 0
+            self.setScrollViewFrame()
         }
     }
     
     func setScrollViewFrame() {
-        self.scrollView.frame = CGRect(x: 5, y: self.formulaHeight, width: self.view.bounds.size.width-5, height: self.view.bounds.size.height - self.keyboardHeight - self.baselineY)
+        self.scrollView.frame = CGRect(x: 5, y: self.formulaHeight, width: self.view.bounds.size.width-5, height: self.view.bounds.size.height - self.keyboardHeight-self.formulaHeight/* - self.baselineY*/)
     }
     
     func resetOutputLabels() {
@@ -69,7 +72,7 @@ class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UIText
         }
         outputLabels = []
         
-        var opOutputs = self.calculator?.outputs(atIndex: formulaIndex!)
+        var opOutputs = self.delegate?.calculator?.outputs(atIndex: formulaIndex!)
         if let outputs = opOutputs {
             
             for (labelIndex, output) in enumerate(outputs) {
@@ -80,6 +83,7 @@ class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UIText
                     label.alpha = 1
                 })
                 self.scrollView.addSubview(label)
+                self.scrollView.contentSize = CGSizeMake(self.scrollView.bounds.size.width, label.frame.origin.y+label.frame.size.height+5)
                 outputLabels?.append(label)
             }
         }
@@ -107,6 +111,7 @@ class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UIText
         formulaTextField?.autocapitalizationType=UITextAutocapitalizationType.None
         formulaTextField?.returnKeyType=UIReturnKeyType.Done
         formulaTextField?.delegate=self
+        formulaTextField?.backgroundColor=UIColor.whiteColor()
         NSNotificationCenter.defaultCenter().addObserver(self, selector: "formulaChanged", name: UITextFieldTextDidChangeNotification, object: formulaTextField)
         self.view.addSubview(formulaTextField!)
         
@@ -124,6 +129,16 @@ class FormulaEditViewController : UIViewController, UIScrollViewDelegate, UIText
         self.formula = self.formulaTextField!.text
         self.delegate?.formulaChanged(formula!, index: self.formulaIndex!)
         self.resetOutputLabels()
+    }
+    
+    override func viewWillDisappear(animated: Bool) {
+        super.viewWillDisappear(animated)
+        NSNotificationCenter.defaultCenter().removeObserver(self)
+    }
+    
+    override func viewDidAppear(animated: Bool) {
+        super.viewDidAppear(animated)
+        self.setScrollViewFrame()
     }
     
     func resetTitle() {

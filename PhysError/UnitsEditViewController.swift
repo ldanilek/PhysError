@@ -39,7 +39,7 @@ class UnitsEditViewController: UITableViewController {
     
     func configureCell(cell: UITableViewCell, atIndexPath indexPath: NSIndexPath) {
         var unitInfoAtIndexPath = unitStrings[indexPath.section].units[indexPath.row]
-        cell.textLabel?.text = unitInfoAtIndexPath.name
+        cell.textLabel.text = unitInfoAtIndexPath.name
         
         if let alreadyCreatedStepper = stepperForIndex[indexPath] {
             cell.accessoryView = alreadyCreatedStepper

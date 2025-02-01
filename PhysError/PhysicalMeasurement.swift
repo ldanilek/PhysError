@@ -85,9 +85,9 @@ struct MOut : Similarity, Equatable, Printable {
     let u: SpecificUnits
     let integers: Bool
     
-    init(var _ v: Double, var e: Double, u: SpecificUnits) {
+    init(var _ v: Double, var e: Double, u: SpecificUnits, rounding: Bool = true) {
         self.u = u
-        if e>0 {
+        if e>0 && rounding {
             var orderOfMagnitude: Int = 0
             while e ≥ 20.0 {
                 e /= 10.0
@@ -116,11 +116,11 @@ struct MOut : Similarity, Equatable, Printable {
     }
     
     var description: String {
-        var units = "\(u)"
+        var units = u.description
             if !units.isEmpty {
                 units = " "+units
             }
-        if integers {
+        if integers && (v <= Double(Int.max) && v >= Double(Int.min)) && (e <= Double(Int.max) && e >= Double(Int.min)) {
             return "\(Int(v))±\(Int(e))"+units
             }
         return "\(v)±\(e)"+units
@@ -312,25 +312,25 @@ struct Formula : FE, Printable {
         case .Reciprocal:
             return val.withUnits(unitless / m.u)
         case .Cos:
-            if n.u != unitless {
+            if m.u != unitless {
                 return nil
             }
             //assert(m.u == unitless, "Cannot do cosine of units")
             return val
         case .Sin:
-            if n.u != unitless {
+            if m.u != unitless {
                 return nil
             }
             //assert(m.u == unitless, "Cannot do sine of units")
             return val
         case .Tan:
-            if n.u != unitless {
+            if m.u != unitless {
                 return nil
             }
             //assert(m.u == unitless, "Cannot do tangent of units")
             return val
         case .Exp:
-            if n.u != unitless {
+            if m.u != unitless {
                 return nil
             }
             //assert(m.u==unitless, "exp(units) doesn't make sense!")
@@ -385,6 +385,7 @@ struct Formula : FE, Printable {
             //d/dx( f(x)^g(x) ) = f(x)^g(x) * d/dx( g(x) ) * ln( f(x) ) + f(x)^( g(x)-1 ) * g(x) * d/dx( f(x) )
             //simplify using my variables
             //d/dx( f(x)^g(x) ) = n^m * partialn * ln( m ) + m^( n-1 ) * n * partialm
+            //ok. this works, but can cause overflow for some units.
             return n**m * partialn * log(m) + m**(n-1.0.m) * n * partialm
         case .Ln:
             return partialm / m
@@ -440,8 +441,8 @@ struct Formula : FE, Printable {
             return "exp(\(m))"
             }
     }
-    func convertTo(units: Conversion = [:], vars: [Variable: M] = [:]) -> MOut {
-        return self.computed(vars)!.convertTo(units)
+    func convertTo(units: Conversion = [:], vars: [Variable: M] = [:], rounding: Bool = true) -> MOut {
+        return self.computed(vars)!.convertTo(units, rounding: rounding)
     }
     func variables() -> [Variable] {
         return v2==nil ? v1.variables() : combineVariables(v1, v2!)
@@ -704,7 +705,7 @@ extension PhysicalValue: Equatable {
             for variable in myFormula.variables() {
                 var values = calc?.valuesForVariable(variable)
                 if values == nil {
-                    println("variable \(variable) has no known value")
+                    println("variable \(variable.str) has no known value")
                     return nil
                 }
                 valuesForEachVariable[variable] = values

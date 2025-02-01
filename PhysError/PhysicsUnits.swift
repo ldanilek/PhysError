@@ -27,7 +27,7 @@ func += (inout c: Conversion, o: Conversion) {
     }
 }
 
-enum UnitType: Int {
+enum UnitType: Int, Printable {
     case Distance=0, Time, Mass, Angle, Current
     
     var defaultUnit: Unit {
@@ -44,15 +44,18 @@ enum UnitType: Int {
             return .Amperes
             }
     }
+    var description: String {
+        return ""
+    }
 }
 
 extension UnitType: Storable {
     init(archive: Archive) {
         var raw = Int(archive.objcObject as NSNumber)
-        self = UnitType.fromRaw(raw)!
+        self = UnitType(rawValue: raw)!
     }
     func encode() -> Archive {
-        return Archive(obj: NSNumber(integer: self.toRaw()))
+        return Archive(obj: NSNumber(integer: self.rawValue))
     }
 }
 
@@ -149,10 +152,10 @@ enum Unit : Int, Printable {
 extension Unit: Storable {
     init(archive: Archive) {
         var raw = Int(archive.objcObject as NSNumber)
-        self = Unit.fromRaw(raw)!
+        self = Unit(rawValue: raw)!
     }
     func encode() -> Archive {
-        return Archive(obj: NSNumber(integer: self.toRaw()))
+        return Archive(obj: NSNumber(integer: self.rawValue))
     }
 }
 
@@ -273,7 +276,7 @@ struct SpecificUnits : Equatable, Printable {
     }
     
     var description: String {
-        return "\(units)"
+        return units.description
     }
 }
 //to make the syntax look nicer
@@ -337,7 +340,7 @@ extension M {
         return M(v: self.v, e:self.e, units: u)
     }
     
-    func convertTo(_ opconversion: Conversion? = [:]) -> MOut {
+    func convertTo(_ opconversion: Conversion? = [:], rounding: Bool = true) -> MOut {
         var conversion: Conversion = opconversion ?? [:]
         var accumulatedConversion: Double = 1
         var accumulatedUnits = SpecificUnits()
@@ -350,7 +353,7 @@ extension M {
                 accumulatedUnits *= pow(unitType.defaultUnit, power)
             }
         }
-        return MOut(self.v/accumulatedConversion, e: self.e/accumulatedConversion, u: accumulatedUnits)
+        return MOut(self.v/accumulatedConversion, e: self.e/accumulatedConversion, u: accumulatedUnits, rounding: rounding)
     }
 }
 

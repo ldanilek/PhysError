@@ -121,7 +121,7 @@ func /=<T: Hashable> (inout b: MutableBag<T>, o: T) {
     b.remove(o)
 }
 
-struct Bag<T: protocol<Hashable, Storable>> : Printable, Storable {
+struct Bag<T: protocol<Hashable, Storable, Printable>> : Printable, Storable {
     let data: [T: Int]
     init(_ data: [T: Int]) {
         self.data = data
@@ -214,15 +214,15 @@ struct Bag<T: protocol<Hashable, Storable>> : Printable, Storable {
         for (obj, occurances) in self.data {
             switch occurances {
             case 1:
-                numerator += "\(obj)"
+                numerator += obj.description
             case let x where x>1:
-                numerator += "\(obj)"+makeExponent(x)
+                numerator += obj.description+makeExponent(x)
             case -1:
                 elementsInDenominator++
-                denominator += "\(obj)"
+                denominator += obj.description
             default: //occurances is a large negative number
                 elementsInDenominator++
-                denominator += "\(obj)"+makeExponent(-occurances)
+                denominator += obj.description+makeExponent(-occurances)
             }
         }
             var denominatorString = denominator

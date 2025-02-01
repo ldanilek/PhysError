@@ -26,6 +26,14 @@ class PhysErrorTests: XCTestCase {
         XCTAssert(true, "Pass")
     }
     
+    func testOscilloscope() {
+        var testVar = (5±0.2)*volts
+        println(testVar.description)
+        var square = testVar**2.m
+        println(square.computed()!.description)
+        println()
+    }
+    
     func testPerformanceExample() {
         // This is an example of a performance test case.
         self.measureBlock() {
