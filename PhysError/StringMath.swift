@@ -45,9 +45,9 @@ extension String {
 
     func formula(_ initialSubs: [String: Formula] = [:]) -> Formula {
         var subs = initialSubs
-        let compact = self.components(separatedBy: .whitespacesAndNewlines).joined()
-        if compact != self {
-            return compact.formula(subs)
+        let trimmed = self.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed != self {
+            return trimmed.formula(subs)
         }
 
         if let form = subs[self] {
@@ -79,10 +79,11 @@ extension String {
         if startingIndex > 0 && endingIndex >= startingIndex {
             let inBetween = self[startingIndex..<endingIndex]
             let beforeParen = self[0..<(startingIndex - 1)]
+            let beforeParenTrimmed = beforeParen.trimmingCharacters(in: .whitespacesAndNewlines)
             var unaryStr: String?
             var unaryFunc: (FE) -> Formula = id
             for (possibleUnary, function) in unaryFuncs {
-                if beforeParen.hasSuffix(possibleUnary) && possibleUnary.count > (unaryStr?.count ?? 0) {
+                if beforeParenTrimmed.hasSuffix(possibleUnary) && possibleUnary.count > (unaryStr?.count ?? 0) {
                     unaryStr = possibleUnary
                     unaryFunc = function
                 }
@@ -94,7 +95,9 @@ extension String {
                 subString = formulaSubPrefix + String(subIdx)
             }
             subs[subString] = unaryFunc(inBetween.formula(subs))
-            let replaceStart = index(startIndex, offsetBy: startingIndex - 1 - (unaryStr?.count ?? 0))
+            let trailingSpaces = beforeParen.count - beforeParenTrimmed.count
+            let unaryOffset = (unaryStr != nil) ? (unaryStr!.count + trailingSpaces) : 0
+            let replaceStart = index(startIndex, offsetBy: startingIndex - 1 - unaryOffset)
             let replaceEnd = index(startIndex, offsetBy: endingIndex + 1)
             let replaced = self.replacingCharacters(in: replaceStart..<replaceEnd, with: subString)
             return replaced.formula(subs)
@@ -105,10 +108,9 @@ extension String {
             let rest = String(self.dropFirst())
             return (negativeSub + rest).formula(subs)
         }
-        for op in operators {
-            if let range = self.range(of: op + "-") {
-                return self.replacingCharacters(in: range, with: op + negativeSub).formula(subs)
-            }
+        if let unaryMinusRange = self.firstUnaryMinusAfterOperator() {
+            let opChar = self[unaryMinusRange.lowerBound]
+            return self.replacingCharacters(in: unaryMinusRange, with: String(opChar) + negativeSub).formula(subs)
         }
 
         // Handle implicit multiplication before substitutions
@@ -116,8 +118,8 @@ extension String {
             if range.lowerBound == startIndex {
                 return self.replacingCharacters(in: range, with: finalSubPrefix).formula(subs)
             }
-            let beforeRange = String(self[..<range.lowerBound])
-            let endsInOperator = operators.contains { beforeRange.hasSuffix($0) } || beforeRange.hasSuffix(negativeSub)
+            let beforeRange = String(self[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let endsInOperator = beforeRange.isEmpty || operators.contains { beforeRange.hasSuffix($0) } || beforeRange.hasSuffix(negativeSub)
             if endsInOperator {
                 return self.replacingCharacters(in: range, with: finalSubPrefix).formula(subs)
             } else {
@@ -167,6 +169,24 @@ extension String {
         }
 
         return Formula(.Identity, Variable(str: self))
+    }
+
+    private func firstUnaryMinusAfterOperator() -> Range<String.Index>? {
+        let opChars: Set<Character> = ["+", "-", "*", "/", "^"]
+        var idx = startIndex
+        while idx < endIndex {
+            if opChars.contains(self[idx]) {
+                var nextIdx = index(after: idx)
+                while nextIdx < endIndex && self[nextIdx].isWhitespace {
+                    nextIdx = index(after: nextIdx)
+                }
+                if nextIdx < endIndex && self[nextIdx] == "-" {
+                    return idx..<index(after: nextIdx)
+                }
+            }
+            idx = index(after: idx)
+        }
+        return nil
     }
 
     private func rightmostBinaryOperator(in targets: Set<Character>) -> String.Index? {
