@@ -144,6 +144,98 @@ final class PhysErrorUITests: XCTestCase {
         deleteButton.tap()
         XCTAssertTrue(renamedCell.waitForNonExistence(timeout: 5))
     }
+
+    func testDataPersistsAcrossRelaunch() throws {
+        // Relaunch without -UITesting so Core Data uses the real Documents/PhysError.sqlite store.
+        app.terminate()
+        let persistentApp = XCUIApplication()
+        persistentApp.launchArguments = []
+        persistentApp.launch()
+
+        let projectName = "Relaunch Lab"
+        let projectsTable = persistentApp.tables["projectsTableView"]
+        XCTAssertTrue(projectsTable.waitForExistence(timeout: 5))
+
+        // Clean up any leftover project from an interrupted prior run.
+        let existing = projectsTable.cells.containing(.staticText, identifier: projectName).firstMatch
+        if existing.exists {
+            existing.swipeLeft()
+            let del = persistentApp.buttons["Delete"]
+            if del.waitForExistence(timeout: 3) {
+                del.tap()
+                _ = existing.waitForNonExistence(timeout: 3)
+            }
+        }
+
+        // 1. Create a project, rename it, and add a measured value.
+        let addProjectButton = persistentApp.navigationBars.buttons["addProjectButton"]
+        XCTAssertTrue(addProjectButton.waitForExistence(timeout: 5))
+        addProjectButton.tap()
+
+        let newCell = projectsTable.cells.containing(.staticText, identifier: "New Project").firstMatch
+        XCTAssertTrue(newCell.waitForExistence(timeout: 5))
+        newCell.tap()
+
+        let infoButton = persistentApp.buttons["projectInfoButton"]
+        XCTAssertTrue(infoButton.waitForExistence(timeout: 5))
+        infoButton.tap()
+        let editNameAction = persistentApp.sheets.buttons["Edit Project Name"]
+        XCTAssertTrue(editNameAction.waitForExistence(timeout: 5))
+        editNameAction.tap()
+        let alert = persistentApp.alerts["Rename Project"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.textFields.firstMatch.clearAndEnterText(projectName)
+        alert.buttons["OK"].tap()
+        XCTAssertTrue(persistentApp.navigationBars[projectName].waitForExistence(timeout: 5))
+
+        let addValueButton = persistentApp.navigationBars.buttons["addValueButton"]
+        XCTAssertTrue(addValueButton.waitForExistence(timeout: 5))
+        addValueButton.tap()
+        let measuredValuesAction = persistentApp.sheets.buttons["Measured Value(s)"]
+        XCTAssertTrue(measuredValuesAction.waitForExistence(timeout: 5))
+        measuredValuesAction.tap()
+        XCTAssertTrue(persistentApp.sheets.firstMatch.waitForNonExistence(timeout: 5))
+
+        let valuesTable = persistentApp.tables["valuesTableView"]
+        let firstValueCell = valuesTable.cells.element(boundBy: 0)
+        XCTAssertTrue(firstValueCell.waitForExistence(timeout: 5))
+        firstValueCell.tap()
+
+        let valueField = persistentApp.textFields["valueField_0"]
+        XCTAssertTrue(valueField.waitForExistence(timeout: 5))
+        valueField.tap()
+        valueField.clearAndEnterText("10")
+        let errorField = persistentApp.textFields["errorField_0"]
+        errorField.tap()
+        errorField.clearAndEnterText("0.5")
+
+        // Navigate back to project detail so summary is visible and saved.
+        persistentApp.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(valuesTable.waitForExistence(timeout: 5))
+
+        // 2. Terminate and relaunch the app, then verify the project and measurement persisted.
+        persistentApp.terminate()
+        persistentApp.launch()
+
+        XCTAssertTrue(projectsTable.waitForExistence(timeout: 5))
+        let persistedCell = projectsTable.cells.containing(.staticText, identifier: projectName).firstMatch
+        XCTAssertTrue(persistedCell.waitForExistence(timeout: 5), "Expected '\(projectName)' to persist across relaunch")
+        persistedCell.tap()
+
+        XCTAssertTrue(valuesTable.waitForExistence(timeout: 5))
+        let persistedValueText = valuesTable.cells.element(boundBy: 0).staticTexts.firstMatch.label
+        XCTAssertTrue(persistedValueText.contains("10"), "Expected persisted measurement containing 10, got: \(persistedValueText)")
+        XCTAssertTrue(persistedValueText.contains("0.5"), "Expected persisted uncertainty containing 0.5, got: \(persistedValueText)")
+
+        // 3. Clean up the test project from the persistent store.
+        persistentApp.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(projectsTable.waitForExistence(timeout: 5))
+        persistedCell.swipeLeft()
+        let deleteButton = persistentApp.buttons["Delete"]
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 5))
+        deleteButton.tap()
+        XCTAssertTrue(persistedCell.waitForNonExistence(timeout: 5))
+    }
 }
 
 private extension XCUIElement {
