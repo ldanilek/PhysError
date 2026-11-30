@@ -34,6 +34,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             let description = NSPersistentStoreDescription()
             description.type = NSInMemoryStoreType
             container.persistentStoreDescriptions = [description]
+        } else if let documentsURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).last {
+            let legacyStoreURL = documentsURL.appendingPathComponent("PhysError.sqlite")
+            let description = NSPersistentStoreDescription(url: legacyStoreURL)
+            container.persistentStoreDescriptions = [description]
         }
         container.loadPersistentStores { _, error in
             if let error = error as NSError? {
