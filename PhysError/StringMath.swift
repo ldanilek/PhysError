@@ -189,6 +189,43 @@ extension String {
         return nil
     }
 
+    private func isScientificNotationSign(at idx: String.Index) -> Bool {
+        guard idx > startIndex else { return false }
+        let prevIdx = index(before: idx)
+        let prevChar = self[prevIdx]
+        guard prevChar == "e" || prevChar == "E" else { return false }
+
+        let delimiters: Set<Character> = ["+", "-", "*", "/", "^", "(", ")"]
+        var tokenStart = prevIdx
+        while tokenStart > startIndex {
+            let before = index(before: tokenStart)
+            let c = self[before]
+            if delimiters.contains(c) || c.isWhitespace {
+                break
+            }
+            tokenStart = before
+        }
+
+        var mantissa = String(self[tokenStart..<prevIdx])
+        if mantissa.hasPrefix(negativeSub) {
+            mantissa = String(mantissa.dropFirst(negativeSub.count))
+        }
+        guard !mantissa.isEmpty else { return false }
+        var hasDigit = false
+        var dotCount = 0
+        for c in mantissa {
+            if c.isASCII && c.isNumber {
+                hasDigit = true
+            } else if c == "." {
+                dotCount += 1
+                if dotCount > 1 { return false }
+            } else {
+                return false
+            }
+        }
+        return hasDigit
+    }
+
     private func rightmostBinaryOperator(in targets: Set<Character>) -> String.Index? {
         var idx = endIndex
         while idx > startIndex {
@@ -196,15 +233,8 @@ extension String {
             let ch = self[idx]
             if targets.contains(ch) && idx > startIndex {
                 // Skip scientific notation exponent sign (e.g. 1e-3, 2.5E+4)
-                if ch == "+" || ch == "-" {
-                    let prevIdx = index(before: idx)
-                    let prevChar = self[prevIdx]
-                    if (prevChar == "e" || prevChar == "E") && prevIdx > startIndex {
-                        let beforeE = self[index(before: prevIdx)]
-                        if beforeE.isNumber || beforeE == "." {
-                            continue
-                        }
-                    }
+                if (ch == "+" || ch == "-") && isScientificNotationSign(at: idx) {
+                    continue
                 }
                 return idx
             }
