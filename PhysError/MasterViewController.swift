@@ -67,8 +67,10 @@ class MasterViewController: UITableViewController, NSFetchedResultsControllerDel
                    let controller = nav.topViewController as? DetailViewController {
                     controller.project = object
                     controller.managedObjectContext = self.managedObjectContext
-                    controller.navigationItem.leftBarButtonItem = self.splitViewController?.displayModeButtonItem
-                    controller.navigationItem.leftItemsSupplementBackButton = true
+                    if let split = self.splitViewController, !split.isCollapsed {
+                        controller.navigationItem.leftBarButtonItem = split.displayModeButtonItem
+                        controller.navigationItem.leftItemsSupplementBackButton = true
+                    }
                 }
             }
         }

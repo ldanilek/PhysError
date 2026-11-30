@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import CoreData
 import XCTest
 @testable import PhysError
 
@@ -218,5 +219,60 @@ class PhysErrorTests: XCTestCase {
         let encoded = try JSONEncoder().encode([v, t, speed])
         let decoded = try JSONDecoder().decode([PhysicalValue].self, from: encoded)
         XCTAssertEqual(decoded, [v, t, speed])
+    }
+
+    // MARK: - Review Regression Tests
+
+    func testLargePowerOnUnitfulMeasurementDoesNotCrash() {
+        let x = Variable(str: "x")
+        let result = "x^1e+19".computed([x: (2 ± 0.1) * meters])
+        XCTAssertNil(result)
+        XCTAssertNil(Bag<Unit>([.Meters: 1]).checkedPower(1e19))
+        XCTAssertTrue(Bag<Unit>([.Meters: 1]).power(1e19).data.isEmpty)
+    }
+
+    func testSpacedVariableNamesAndTrailingEIdentifiers() {
+        let trialMass = Variable(str: "Trial Mass")
+        let spaced = "2 * Trial Mass + 1".computed([trialMass: 3 ± 0.1])
+        XCTAssertNotNil(spaced)
+        XCTAssertEqual(spaced!.v, 7.0, accuracy: 1e-12)
+        XCTAssertEqual(spaced!.e, 0.2, accuracy: 1e-12)
+
+        let co2e = Variable(str: "CO2e")
+        let diff = "CO2e-1".computed([co2e: 5 ± 0.2])
+        XCTAssertNotNil(diff)
+        XCTAssertEqual(diff!.v, 4.0, accuracy: 1e-12)
+        XCTAssertEqual(diff!.e, 0.2, accuracy: 1e-12)
+
+        let negSci = "-1e-3 + 2e-3".computed()
+        XCTAssertNotNil(negSci)
+        XCTAssertEqual(negSci!.v, 0.001, accuracy: 1e-12)
+    }
+
+    func testProjectValuesHandlesNonFiniteFloatsWithoutDroppingEdits() {
+        let container = NSPersistentContainer(name: "PhysError")
+        let desc = NSPersistentStoreDescription()
+        desc.type = NSInMemoryStoreType
+        container.persistentStoreDescriptions = [desc]
+        let exp = expectation(description: "store loaded")
+        container.loadPersistentStores { _, error in
+            XCTAssertNil(error)
+            exp.fulfill()
+        }
+        wait(for: [exp], timeout: 5)
+
+        let ctx = container.viewContext
+        let entity = NSEntityDescription.entity(forEntityName: "Project", in: ctx)!
+        let project = Project(entity: entity, insertInto: ctx)
+        project.name = "Test"
+        project.dateCreated = Date()
+        project.dateEdited = Date()
+
+        let nonFinite = PhysicalValue(name: "x", formula: nil, values: [M(v: .infinity, e: .nan), M(v: 42, e: 0.5)], finalUnits: [:])
+        project.values = [nonFinite]
+        XCTAssertEqual(project.values.count, 1)
+        XCTAssertEqual(project.values[0].values?.count, 2)
+        XCTAssertTrue(project.values[0].values?[0].v.isInfinite ?? false)
+        XCTAssertEqual(project.values[0].values?[1].v ?? .nan, 42.0, accuracy: 1e-12)
     }
 }
