@@ -63,16 +63,36 @@ class Project: NSManagedObject {
         self.values = data
     }
 
+    private static let valuesEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.nonConformingFloatEncodingStrategy = .convertToString(
+            positiveInfinity: "Infinity",
+            negativeInfinity: "-Infinity",
+            nan: "NaN"
+        )
+        return encoder
+    }()
+
+    private static let valuesDecoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.nonConformingFloatDecodingStrategy = .convertFromString(
+            positiveInfinity: "Infinity",
+            negativeInfinity: "-Infinity",
+            nan: "NaN"
+        )
+        return decoder
+    }()
+
     var values: [PhysicalValue] {
         get {
             guard !valueData.isEmpty else { return [] }
-            if let decoded = try? JSONDecoder().decode([PhysicalValue].self, from: valueData) {
+            if let decoded = try? Self.valuesDecoder.decode([PhysicalValue].self, from: valueData) {
                 return decoded
             }
             return []
         }
         set(newValue) {
-            if let encoded = try? JSONEncoder().encode(newValue) {
+            if let encoded = try? Self.valuesEncoder.encode(newValue) {
                 self.valueData = encoded
             }
         }
