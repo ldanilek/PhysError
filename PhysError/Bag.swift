@@ -106,16 +106,23 @@ struct Bag<T: Hashable & CustomStringConvertible>: CustomStringConvertible, Equa
         return changing
     }
 
-    func power(_ p: Double) -> Bag<T> {
-        guard p.isFinite else { return Bag<T>() }
+    func checkedPower(_ p: Double) -> Bag<T>? {
+        guard p.isFinite else { return nil }
         var changing = Bag<T>()
         for (obj, occurrences) in self.data {
-            let newMultiplicity = Int(round(Double(occurrences) * p))
+            let scaled = (Double(occurrences) * p).rounded()
+            guard scaled.isFinite, let newMultiplicity = Int(exactly: scaled) else {
+                return nil
+            }
             if newMultiplicity != 0 {
                 changing = changing.added(object: obj, multiplicity: newMultiplicity)
             }
         }
         return changing
+    }
+
+    func power(_ p: Double) -> Bag<T> {
+        return checkedPower(p) ?? Bag<T>()
     }
 
     var description: String {
