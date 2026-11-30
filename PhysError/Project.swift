@@ -11,69 +11,70 @@ import CoreData
 
 class Project: NSManagedObject {
 
-    @NSManaged var dateCreated: NSDate
-    @NSManaged var dateEdited: NSDate
+    @NSManaged var dateCreated: Date
+    @NSManaged var dateEdited: Date
     @NSManaged var name: String
-    @NSManaged var valueData: NSData
-    
+    @NSManaged var valueData: Data
+
     var calculator: Calculator {
         return Calculator(self.values)
     }
-    func setFormula(formula: String, atIndex index: Int) {
+
+    func setFormula(_ formula: String, atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: data[index].name, formula:formula, values: nil, finalUnits: nil)
+        guard data.indices.contains(index) else { return }
+        data[index] = PhysicalValue(name: data[index].name, formula: formula, values: nil, finalUnits: data[index].finalUnits)
         self.values = data
     }
-    func setValues(values: [M], atIndex index: Int) {
+
+    func setValues(_ values: [M], atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: values, finalUnits: data[index].finalUnits)
+        guard data.indices.contains(index) else { return }
+        data[index] = PhysicalValue(name: data[index].name, formula: nil, values: values, finalUnits: data[index].finalUnits)
         self.values = data
     }
-    func setFinalUnits(finalUnits: Conversion, atIndex index: Int) {
+
+    func setFinalUnits(_ finalUnits: Conversion, atIndex index: Int) {
         var data = self.values
-        data[index] = PhysicalValue(name: data[index].name, formula:nil, values: data[index].values, finalUnits:finalUnits)
+        guard data.indices.contains(index) else { return }
+        data[index] = PhysicalValue(name: data[index].name, formula: data[index].formula, values: data[index].values, finalUnits: finalUnits)
         self.values = data
     }
-    func setName(name: String, atIndex index: Int) {
+
+    func setName(_ name: String, atIndex index: Int) {
         var data = self.values
+        guard data.indices.contains(index) else { return }
         data[index] = PhysicalValue(name: name, formula: data[index].formula, values: data[index].values, finalUnits: data[index].finalUnits)
         self.values = data
     }
+
     func newFormula() {
         self.values = self.values.appended(PhysicalValue(name: "f", formula: "", values: nil, finalUnits: nil))
     }
+
     func newValues() {
-        self.values = self.values.appended(PhysicalValue(name: "x", formula: nil, values: [M(v:0)], finalUnits: [:]))
-    }
-    func removeValueAtIndex(ind: Int) {
-        var data: NSMutableArray = self.valuesData.mutableCopy() as NSMutableArray
-        data.removeObjectAtIndex(ind)
-        self.valuesData = data.copy() as NSArray
-    }
-    var valuesData: NSArray {
-        get {
-            return (NSKeyedUnarchiver.unarchiveObjectWithData(valueData)! as NSArray)
-        }
-        set(newValue) {
-            self.valueData = NSKeyedArchiver.archivedDataWithRootObject(newValue)
-        }
-    }
-    var values: [PhysicalValue] {
-        get {
-            var storedArray: NSArray = self.valuesData
-            var newArray = [PhysicalValue]()
-            for obj in storedArray {
-                newArray.append(PhysicalValue(archive: obj as Archive))
-            }
-            return newArray
-        }
-        set(newValue) {
-            var newArray = NSMutableArray()
-            for physVal in newValue {
-                newArray.addObject(physVal.encode())
-            }
-            self.valueData = NSKeyedArchiver.archivedDataWithRootObject(newArray)
-        }
+        self.values = self.values.appended(PhysicalValue(name: "x", formula: nil, values: [M(v: 0)], finalUnits: [:]))
     }
 
+    func removeValueAtIndex(_ ind: Int) {
+        var data = self.values
+        guard data.indices.contains(ind) else { return }
+        data.remove(at: ind)
+        self.values = data
+    }
+
+    var values: [PhysicalValue] {
+        get {
+            guard !valueData.isEmpty else { return [] }
+            if let decoded = try? JSONDecoder().decode([PhysicalValue].self, from: valueData) {
+                return decoded
+            }
+            return []
+        }
+        set(newValue) {
+            if let encoded = try? JSONEncoder().encode(newValue) {
+                self.valueData = encoded
+            }
+        }
+    }
 }

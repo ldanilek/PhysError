@@ -9,65 +9,94 @@
 import Foundation
 import UIKit
 
-protocol ValuesEditorDelegate {
-    func valuesChanged(values: [M], index: Int)
-    func finalUnitsChanged(fUnits: [UnitType: Unit], index: Int)
-    func valueNameChanged(newName: String, index: Int)
+protocol ValuesEditorDelegate: AnyObject {
+    func valuesChanged(_ values: [M], index: Int)
+    func finalUnitsChanged(_ fUnits: [UnitType: Unit], index: Int)
+    func valueNameChanged(_ newName: String, index: Int)
 }
 
-class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScrollViewDelegate, UnitsEditorDelegate {
-    
+class ValuesEditViewController: UIViewController, UITextFieldDelegate, UIScrollViewDelegate, UnitsEditorDelegate {
+
     var valueIndex: Int?
     var values: [M]?
     var finalUnits: [UnitType: Unit]?
     var valuesName: String!
     var scrollView: UIScrollView!
-    var delegate: ValuesEditorDelegate?
-    var valueFields: [UITextField]!
-    var errorFields: [UITextField]!
-    var insertButtons: [UIButton]!
-    
+    weak var delegate: ValuesEditorDelegate?
+    var valueFields: [UITextField] = []
+    var errorFields: [UITextField] = []
+    var insertButtons: [UIButton] = []
+
     var loadComplete = false
-    
-    var initialContentOffsetY: CGFloat!
-    
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        
-        let infoButton = UIButton.buttonWithType(UIButtonType.InfoLight) as UIButton
-        infoButton.addTarget(self, action: "infoPressed:", forControlEvents: UIControlEvents.TouchUpInside)
-        let editValuesButton = UIBarButtonItem(customView: infoButton);
-        self.navigationController?.setToolbarHidden(true, animated: true)
-        
-        self.navigationItem.rightBarButtonItem = editValuesButton
-        
-        scrollView = UIScrollView(frame: self.view.bounds)
-        scrollView.autoresizingMask = UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight
-        self.view.addSubview(scrollView)
-        scrollView.delegate = self
-        
-        NSNotificationCenter.defaultCenter().addObserverForName(UIKeyboardWillShowNotification, object: self.view.window, queue: NSOperationQueue.mainQueue()) { (note: NSNotification!) -> Void in
-            var keyboardFrame = note.userInfo![UIKeyboardFrameEndUserInfoKey]!.CGRectValue()
-            self.scrollView.frame = CGRect(x: 0, y: 0, width: self.view.bounds.size.width, height: self.view.bounds.size.height - keyboardFrame.size.height)
-        }
-    }
-    
+    var initialContentOffsetY: CGFloat = 0
+    private var keyboardObservers: [NSObjectProtocol] = []
+
     let proportionError: CGFloat = 0.3
     let fieldHeight: CGFloat = 40
     let insertButtonHeight: CGFloat = 20
     var layerHeight: CGFloat {
         return fieldHeight + insertButtonHeight
     }
-    
-    override func viewWillAppear(animated: Bool) {
+
+    deinit {
+        for observer in keyboardObservers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.view.backgroundColor = .systemBackground
+
+        let infoButton = UIButton(type: .infoLight)
+        infoButton.addTarget(self, action: #selector(infoPressed(_:)), for: .touchUpInside)
+        infoButton.accessibilityIdentifier = "valueInfoButton"
+        let editValuesButton = UIBarButtonItem(customView: infoButton)
+        self.navigationController?.setToolbarHidden(true, animated: true)
+
+        self.navigationItem.rightBarButtonItem = editValuesButton
+
+        scrollView = UIScrollView(frame: self.view.bounds)
+        scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        scrollView.backgroundColor = .systemBackground
+        self.view.addSubview(scrollView)
+        scrollView.delegate = self
+
+        let showObserver = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillShowNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let self = self,
+                  let keyboardFrame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            self.scrollView.frame = CGRect(
+                x: 0,
+                y: 0,
+                width: self.view.bounds.size.width,
+                height: max(0, self.view.bounds.size.height - keyboardFrame.size.height)
+            )
+        }
+        let hideObserver = NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillHideNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            self.scrollView.frame = self.view.bounds
+        }
+        keyboardObservers = [showObserver, hideObserver]
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if !loadComplete {
             createTextFields()
         }
         self.resetTitle()
     }
-    
-    override func viewDidAppear(animated: Bool) {
+
+    override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if !loadComplete {
             self.valueFields.first?.becomeFirstResponder()
@@ -76,190 +105,241 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
         }
         loadComplete = true
     }
-    
-    func changeV(val: Double, index: Int) {
-        var changingValues = values!
-        var newUnits = self.values!.first!.convertTo(finalUnits!).u
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        self.view.endEditing(true)
+    }
+
+    private var currentConversion: Conversion {
+        return finalUnits ?? [:]
+    }
+
+    func changeV(_ val: Double, index: Int) {
+        guard var changingValues = values,
+              changingValues.indices.contains(index),
+              let first = changingValues.first,
+              let valueIndex = valueIndex else { return }
+        let newUnits = first.convertTo(currentConversion).u
         changingValues[index] = M(v: (val * newUnits).v, e: changingValues[index].e, units: changingValues[index].u)
         values = changingValues
-        self.delegate?.valuesChanged(values!, index: valueIndex!)
+        self.delegate?.valuesChanged(changingValues, index: valueIndex)
     }
-    func changeE(e: Double, index: Int) {
-        var changingValues = values!
-        var newUnits = self.values!.first!.convertTo(finalUnits!).u
+
+    func changeE(_ e: Double, index: Int) {
+        guard var changingValues = values,
+              changingValues.indices.contains(index),
+              let first = changingValues.first,
+              let valueIndex = valueIndex else { return }
+        let newUnits = first.convertTo(currentConversion).u
         changingValues[index] = M(v: changingValues[index].v, e: (e * newUnits).v, units: changingValues[index].u)
         values = changingValues
-        self.delegate?.valuesChanged(values!, index: valueIndex!)
+        self.delegate?.valuesChanged(changingValues, index: valueIndex)
     }
-    
-    func valueFieldChanged(note: NSNotification!) {
-        var textField = note.object! as UITextField
-        self.changeV(NSString(string: textField.text).doubleValue, index: find(self.valueFields, textField)!)
+
+    @objc func valueFieldChanged(_ note: Notification) {
+        guard let textField = note.object as? UITextField,
+              let idx = self.valueFields.firstIndex(of: textField) else { return }
+        let value = Double(textField.text?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+        self.changeV(value, index: idx)
     }
-    func errorFieldChanged(note: NSNotification!) {
-        var textField = note.object! as UITextField
-        self.changeE(NSString(string: textField.text).doubleValue, index: find(self.errorFields, textField)!)
+
+    @objc func errorFieldChanged(_ note: Notification) {
+        guard let textField = note.object as? UITextField,
+              let idx = self.errorFields.firstIndex(of: textField) else { return }
+        let err = Double(textField.text?.trimmingCharacters(in: .whitespaces) ?? "") ?? 0
+        self.changeE(err, index: idx)
     }
-    
-    func newValueTextFieldAtIndex(index: Int) -> UITextField {
-        var errorSize = self.view.bounds.size.width * self.proportionError
-        var valSize = self.view.bounds.size.width-errorSize
-        
-        var valueField = UITextField(frame: CGRect(x: 0, y: self.insertButtonHeight + self.layerHeight*CGFloat(index), width: valSize, height: self.fieldHeight))
+
+    @discardableResult
+    func newValueTextFieldAtIndex(_ index: Int) -> UITextField {
+        let errorSize = self.view.bounds.size.width * self.proportionError
+        let valSize = self.view.bounds.size.width - errorSize
+
+        let valueField = UITextField(frame: CGRect(x: 0, y: self.insertButtonHeight + self.layerHeight * CGFloat(index), width: valSize, height: self.fieldHeight))
         scrollView.addSubview(valueField)
-        valueField.borderStyle = UITextBorderStyle.Bezel
-        var m = self.values![index]
-        valueField.text = "\(m.convertTo(finalUnits!, rounding: false).v)"
-        valueField.keyboardType=UIKeyboardType.NumbersAndPunctuation
+        valueField.borderStyle = .bezel
+        if let vals = self.values, vals.indices.contains(index) {
+            valueField.text = "\(vals[index].convertTo(currentConversion, rounding: false).v)"
+        }
+        valueField.textColor = .label
+        valueField.backgroundColor = .secondarySystemBackground
+        valueField.keyboardType = .numbersAndPunctuation
         valueField.delegate = self
-        valueField.autocorrectionType=UITextAutocorrectionType.No
-        valueFields.insert(valueField, atIndex: index)
-        valueField.autoresizingMask = UIViewAutoresizing.FlexibleRightMargin | UIViewAutoresizing.FlexibleWidth
-        
-        NSNotificationCenter.defaultCenter().addObserver(self, selector: "valueFieldChanged:", name: UITextFieldTextDidEndEditingNotification, object: valueField)
+        valueField.autocorrectionType = .no
+        valueField.accessibilityIdentifier = "valueField_\(index)"
+        valueFields.insert(valueField, at: index)
+        valueField.autoresizingMask = [.flexibleRightMargin, .flexibleWidth]
+
+        NotificationCenter.default.addObserver(self, selector: #selector(valueFieldChanged(_:)), name: UITextField.textDidEndEditingNotification, object: valueField)
         return valueField
     }
-    
-    func newErrorTextFieldAtIndex(index: Int) -> UITextField {
-        var errorSize = self.view.bounds.size.width * self.proportionError
-        var valSize = self.view.bounds.size.width-errorSize
-        
-        var errorField = UITextField(frame: CGRect(x: valSize, y: self.insertButtonHeight + self.layerHeight*CGFloat(index), width: errorSize, height: self.fieldHeight))
+
+    @discardableResult
+    func newErrorTextFieldAtIndex(_ index: Int) -> UITextField {
+        let errorSize = self.view.bounds.size.width * self.proportionError
+        let valSize = self.view.bounds.size.width - errorSize
+
+        let errorField = UITextField(frame: CGRect(x: valSize, y: self.insertButtonHeight + self.layerHeight * CGFloat(index), width: errorSize, height: self.fieldHeight))
         scrollView.addSubview(errorField)
-        var m = self.values![index]
-        errorField.text = "\(m.convertTo(finalUnits!, rounding: false).e)"
-        errorField.borderStyle = UITextBorderStyle.Bezel
-        errorField.keyboardType = UIKeyboardType.NumbersAndPunctuation
-        errorField.autocorrectionType=UITextAutocorrectionType.No
-        errorFields.insert(errorField, atIndex: index)
-        errorField.clearButtonMode = UITextFieldViewMode.Always
+        if let vals = self.values, vals.indices.contains(index) {
+            errorField.text = "\(vals[index].convertTo(currentConversion, rounding: false).e)"
+        }
+        errorField.textColor = .label
+        errorField.backgroundColor = .secondarySystemBackground
+        errorField.borderStyle = .bezel
+        errorField.keyboardType = .numbersAndPunctuation
+        errorField.autocorrectionType = .no
+        errorField.accessibilityIdentifier = "errorField_\(index)"
+        errorFields.insert(errorField, at: index)
+        errorField.clearButtonMode = .always
         errorField.delegate = self
         errorField.placeholder = "±"
-        errorField.autoresizingMask = UIViewAutoresizing.FlexibleLeftMargin | UIViewAutoresizing.FlexibleWidth
-        
-        NSNotificationCenter.defaultCenter().addObserver(self, selector: "errorFieldChanged:", name: UITextFieldTextDidEndEditingNotification, object: errorField)
+        errorField.autoresizingMask = [.flexibleLeftMargin, .flexibleWidth]
+
+        NotificationCenter.default.addObserver(self, selector: #selector(errorFieldChanged(_:)), name: UITextField.textDidEndEditingNotification, object: errorField)
         return errorField
     }
-    
-    func newInsertButtonAtIndex(index: Int) -> UIButton {
-        var insertButton = UIButton.buttonWithType(UIButtonType.Custom) as UIButton
-        insertButton.frame = CGRectMake(0, self.layerHeight*CGFloat(index), self.view.bounds.size.width, self.insertButtonHeight)
-        insertButton.backgroundColor = UIColor.grayColor()
-        insertButton.setTitle("insert", forState: UIControlState.Normal)
-        insertButton.setTitleColor(UIColor.whiteColor(), forState: UIControlState.Normal)
-        insertButton.setTitleColor(UIColor.blackColor(), forState: UIControlState.Highlighted)
-        insertButtons.insert(insertButton, atIndex: index)
-        insertButton.addTarget(self, action: "insertButton:", forControlEvents: UIControlEvents.TouchUpInside)
+
+    @discardableResult
+    func newInsertButtonAtIndex(_ index: Int) -> UIButton {
+        let insertButton = UIButton(type: .custom)
+        insertButton.frame = CGRect(x: 0, y: self.layerHeight * CGFloat(index), width: self.view.bounds.size.width, height: self.insertButtonHeight)
+        insertButton.backgroundColor = .systemGray
+        insertButton.setTitle("insert", for: .normal)
+        insertButton.setTitleColor(.white, for: .normal)
+        insertButton.setTitleColor(.black, for: .highlighted)
+        insertButton.accessibilityIdentifier = "insertButton_\(index)"
+        insertButtons.insert(insertButton, at: index)
+        insertButton.addTarget(self, action: #selector(insertButton(_:)), for: .touchUpInside)
         scrollView.addSubview(insertButton)
-        insertButton.autoresizingMask = UIViewAutoresizing.FlexibleWidth
+        insertButton.autoresizingMask = .flexibleWidth
         return insertButton
     }
-    
+
     func resetTitle() {
-        var unitString = self.values!.first!.u == unitless ? "" : " (\(self.values!.first!.convertTo(finalUnits!).u))"
-        self.title = self.valuesName + unitString
+        let name = self.valuesName ?? "x"
+        if let first = self.values?.first, first.u != unitless {
+            self.title = "\(name) (\(first.convertTo(currentConversion).u))"
+        } else {
+            self.title = name
+        }
     }
-    
+
     func createTextFields() {
         valueFields = []
         errorFields = []
         insertButtons = []
-        var valueList: [M] = self.values!
-        
-        for (index, value) in enumerate(valueList) {
+        let valueList: [M] = self.values ?? []
+
+        for index in valueList.indices {
             newInsertButtonAtIndex(index)
-            
             newValueTextFieldAtIndex(index)
-            
             newErrorTextFieldAtIndex(index)
         }
-        newInsertButtonAtIndex(valueList.count).setTitle("append", forState: UIControlState.Normal)
-        
+        let appendButton = newInsertButtonAtIndex(valueList.count)
+        appendButton.setTitle("append", for: .normal)
+        appendButton.accessibilityIdentifier = "appendButton"
+
         scrollViewContentChanged()
     }
+
     func scrollViewContentChanged() {
-        var lastSubviewFrame = self.insertButtons.last!.frame
-        //don't want any scrolling in x direction
-        scrollView.contentSize = CGSize(width: scrollView.bounds.size.width, height: lastSubviewFrame.size.height+lastSubviewFrame.origin.y)
+        guard let lastSubviewFrame = self.insertButtons.last?.frame else { return }
+        scrollView.contentSize = CGSize(width: scrollView.bounds.size.width, height: lastSubviewFrame.size.height + lastSubviewFrame.origin.y)
     }
-    
-    func infoPressed(sender: UIButton) {
-        var alertController = UIAlertController(title: nil, message: nil, preferredStyle: UIAlertControllerStyle.ActionSheet)
-        let defaultAction = UIAlertAction(title: "Cancel", style: .Cancel, handler: nil)
-        func editTitleHandler(UIAlertAction!) {
-            var titlePrompt = UIAlertController(title: "Rename Value", message: nil, preferredStyle: UIAlertControllerStyle.Alert)
+
+    @objc func infoPressed(_ sender: UIButton) {
+        let alertController = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        let editTitleButton = UIAlertAction(title: "Edit Value Name", style: .default) { [weak self] _ in
+            guard let self = self else { return }
+            let titlePrompt = UIAlertController(title: "Rename Value", message: nil, preferredStyle: .alert)
             var inputTextField: UITextField?
-            func setTitleHandler(prompt: UIAlertAction!) {
-                valuesName = inputTextField!.text
-                self.delegate?.valueNameChanged(valuesName, index: valueIndex!)
+            titlePrompt.addAction(UIAlertAction(title: "Cancel", style: .cancel, handler: nil))
+            titlePrompt.addAction(UIAlertAction(title: "OK", style: .default) { [weak self] _ in
+                guard let self = self, let valueIndex = self.valueIndex else { return }
+                let trimmed = inputTextField?.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !trimmed.isEmpty else { return }
+                self.valuesName = trimmed
+                self.delegate?.valueNameChanged(trimmed, index: valueIndex)
                 self.resetTitle()
-            }
-            titlePrompt.addAction(UIAlertAction(title: "Cancel", style: UIAlertActionStyle.Default, handler: nil))
-            titlePrompt.addAction(UIAlertAction(title: "OK", style: UIAlertActionStyle.Default, handler: setTitleHandler))
-            titlePrompt.addTextFieldWithConfigurationHandler({(textField: UITextField!) in
-                textField.placeholder = "Name"
-                inputTextField = textField
             })
-            presentViewController(titlePrompt, animated: false, completion: nil)
+            titlePrompt.addTextField { textField in
+                textField.placeholder = "Name"
+                textField.text = self.valuesName
+                inputTextField = textField
+            }
+            self.present(titlePrompt, animated: true, completion: nil)
+        }
+        let editUnitsButton = UIAlertAction(title: "Edit Units", style: .default) { [weak self] _ in
+            self?.performSegue(withIdentifier: "Edit Units", sender: self)
+        }
+        let cancelAction = UIAlertAction(title: "Cancel", style: .cancel, handler: nil)
+        alertController.addAction(editTitleButton)
+        alertController.addAction(editUnitsButton)
+        alertController.addAction(cancelAction)
+        alertController.popoverPresentationController?.sourceView = sender
+        present(alertController, animated: true, completion: nil)
+    }
+
+    @objc func insertButton(_ button: UIButton) {
+        guard let insertionIndex = insertButtons.firstIndex(of: button),
+              let lastVal = self.values?.last,
+              let valueIndex = self.valueIndex else { return }
+        let unitOfLast = lastVal.convertTo(currentConversion).u
+        values?.insert(M(v: 0) * unitOfLast, at: insertionIndex)
+        if let vals = values {
+            delegate?.valuesChanged(vals, index: valueIndex)
         }
 
-        let editTitleButton = UIAlertAction(title: "Edit Value Name", style: UIAlertActionStyle.Default, handler: editTitleHandler)
-        let editUnitsButton = UIAlertAction(title: "Edit Units", style: UIAlertActionStyle.Default) { (alert) -> Void in
-            self.performSegueWithIdentifier("Edit Units", sender: self)
-        }
-        //TODO: Convert to Units Button
-        alertController.addAction(editTitleButton);
-        alertController.addAction(editUnitsButton)
-        alertController.addAction(defaultAction)
-        alertController.popoverPresentationController?.sourceView=sender
-        presentViewController(alertController, animated: true, completion: nil)
-    }
-    
-    func insertButton(button: UIButton) {
-        var insertionIndex = find(insertButtons, button)!
-        values?.insert(M(v: 0) * self.values!.last!.convertTo(finalUnits!).u, atIndex: insertionIndex)
-        delegate?.valuesChanged(values!, index: valueIndex!)
-        var newValueField = newValueTextFieldAtIndex(insertionIndex)
+        let newValueField = newValueTextFieldAtIndex(insertionIndex)
         var frm = newValueField.frame
         frm.size.height = 0
-        frm.origin.y-=self.insertButtonHeight
+        frm.origin.y -= self.insertButtonHeight
         newValueField.frame = frm
-        var newErrorField = newErrorTextFieldAtIndex(insertionIndex)
+
+        let newErrorField = newErrorTextFieldAtIndex(insertionIndex)
         frm = newErrorField.frame
         frm.size.height = 0
-        frm.origin.y-=self.insertButtonHeight
+        frm.origin.y -= self.insertButtonHeight
         newErrorField.frame = frm
-        var newInsertButton = newInsertButtonAtIndex(insertionIndex)
+
+        let newInsertButton = newInsertButtonAtIndex(insertionIndex)
         frm = newInsertButton.frame
         frm.size.height = 0
         newInsertButton.frame = frm
-        
+
         newValueField.text = ""
-        
-        UIView.animateWithDuration(0.4, animations: { () -> Void in
-            frm = newValueField.frame
-            frm.size.height = self.fieldHeight
-            frm.origin.y+=self.insertButtonHeight
-            newValueField.frame=frm
-            frm = newErrorField.frame
-            frm.origin.y+=self.insertButtonHeight
-            frm.size.height = self.fieldHeight
-            newErrorField.frame = frm
-            frm = newInsertButton.frame
-            frm.size.height = self.insertButtonHeight
-            newInsertButton.frame = frm
-            
-            for counter in insertionIndex+1..<self.errorFields.count {
-                var currentValueFrame = self.valueFields[counter].frame
-                var currentErrorFrame = self.errorFields[counter].frame
-                var currentInsertFrame = self.insertButtons[counter].frame
-                self.valueFields[counter].frame = CGRectMake(currentValueFrame.origin.x, currentValueFrame.origin.y+self.layerHeight, currentValueFrame.size.width, currentValueFrame.size.height)
-                self.errorFields[counter].frame = CGRectMake(currentErrorFrame.origin.x, currentErrorFrame.origin.y+self.layerHeight, currentErrorFrame.size.width, currentErrorFrame.size.height)
-                self.insertButtons[counter].frame = CGRectMake(currentInsertFrame.origin.x, currentInsertFrame.origin.y+self.layerHeight, currentInsertFrame.size.width, currentInsertFrame.size.height)
+
+        UIView.animate(withDuration: 0.4, animations: {
+            var vFrm = newValueField.frame
+            vFrm.size.height = self.fieldHeight
+            vFrm.origin.y += self.insertButtonHeight
+            newValueField.frame = vFrm
+
+            var eFrm = newErrorField.frame
+            eFrm.origin.y += self.insertButtonHeight
+            eFrm.size.height = self.fieldHeight
+            newErrorField.frame = eFrm
+
+            var bFrm = newInsertButton.frame
+            bFrm.size.height = self.insertButtonHeight
+            newInsertButton.frame = bFrm
+
+            for counter in (insertionIndex + 1)..<self.errorFields.count {
+                let currentValueFrame = self.valueFields[counter].frame
+                let currentErrorFrame = self.errorFields[counter].frame
+                let currentInsertFrame = self.insertButtons[counter].frame
+                self.valueFields[counter].frame = CGRect(x: currentValueFrame.origin.x, y: currentValueFrame.origin.y + self.layerHeight, width: currentValueFrame.size.width, height: currentValueFrame.size.height)
+                self.errorFields[counter].frame = CGRect(x: currentErrorFrame.origin.x, y: currentErrorFrame.origin.y + self.layerHeight, width: currentErrorFrame.size.width, height: currentErrorFrame.size.height)
+                self.insertButtons[counter].frame = CGRect(x: currentInsertFrame.origin.x, y: currentInsertFrame.origin.y + self.layerHeight, width: currentInsertFrame.size.width, height: currentInsertFrame.size.height)
             }
-            var currentInsertFrame = self.insertButtons[self.errorFields.count].frame
-            self.insertButtons[self.errorFields.count].frame = CGRectMake(currentInsertFrame.origin.x, currentInsertFrame.origin.y+self.layerHeight, currentInsertFrame.size.width, currentInsertFrame.size.height)
-        }) { (completed) -> Void in
+            let lastButtonIdx = self.errorFields.count
+            if self.insertButtons.indices.contains(lastButtonIdx) {
+                let currentInsertFrame = self.insertButtons[lastButtonIdx].frame
+                self.insertButtons[lastButtonIdx].frame = CGRect(x: currentInsertFrame.origin.x, y: currentInsertFrame.origin.y + self.layerHeight, width: currentInsertFrame.size.width, height: currentInsertFrame.size.height)
+            }
+        }) { completed in
             if completed {
                 self.scrollViewContentChanged()
                 newValueField.becomeFirstResponder()
@@ -267,110 +347,118 @@ class ValuesEditViewController : UIViewController, UITextFieldDelegate, UIScroll
         }
         self.scrollView.scrollRectToVisible(button.frame, animated: true)
     }
-    
-    func textFieldShouldClear(textField: UITextField) -> Bool {
-        if textField.isFirstResponder() || values!.count<=1 {
+
+    func textFieldShouldClear(_ textField: UITextField) -> Bool {
+        guard let vals = values else { return true }
+        if textField.isFirstResponder || vals.count <= 1 {
             return true
         }
-        //delete entire value
-        //find index (the textfield must be an errorfield
-        var indexToDelete = find(errorFields, textField)!
-        values?.removeAtIndex(indexToDelete)
-        delegate?.valuesChanged(values!, index: valueIndex!)
-        
-        var valueToRemove = self.valueFields[indexToDelete]
-        var errorToRemove = self.errorFields[indexToDelete]
-        var insertToRemove = self.insertButtons[indexToDelete]
-        errorToRemove.clearButtonMode=UITextFieldViewMode.Never
-        insertToRemove.setTitle("", forState: UIControlState.Normal)
-        
-        //animate deletion of row. Since this will only be done in this one circumstance, don't need a helper function
-        UIView.animateWithDuration(0.4, delay: 0, options: nil, animations: { () -> Void in
+        guard let indexToDelete = errorFields.firstIndex(of: textField),
+              let valueIndex = self.valueIndex else { return true }
+
+        // Remove from model and tracking arrays atomically to prevent index mismatch during animation
+        values?.remove(at: indexToDelete)
+        if let updated = values {
+            delegate?.valuesChanged(updated, index: valueIndex)
+        }
+
+        let valueToRemove = self.valueFields.remove(at: indexToDelete)
+        let errorToRemove = self.errorFields.remove(at: indexToDelete)
+        let insertToRemove = self.insertButtons.remove(at: indexToDelete)
+
+        NotificationCenter.default.removeObserver(self, name: UITextField.textDidEndEditingNotification, object: valueToRemove)
+        NotificationCenter.default.removeObserver(self, name: UITextField.textDidEndEditingNotification, object: errorToRemove)
+
+        if valueToRemove.isFirstResponder {
+            let nextIdx = min(indexToDelete, self.valueFields.count - 1)
+            if self.valueFields.indices.contains(nextIdx) {
+                self.valueFields[nextIdx].becomeFirstResponder()
+            }
+        }
+
+        errorToRemove.clearButtonMode = .never
+        insertToRemove.setTitle("", for: .normal)
+
+        UIView.animate(withDuration: 0.4, delay: 0, options: [], animations: {
             var valueFrame = valueToRemove.frame
             valueFrame.size.height = 0
-            valueFrame.origin.y-=self.insertButtonHeight
+            valueFrame.origin.y -= self.insertButtonHeight
             valueToRemove.frame = valueFrame
+
             var errorFrame = errorToRemove.frame
-            errorFrame.origin.y-=self.insertButtonHeight
+            errorFrame.origin.y -= self.insertButtonHeight
             errorFrame.size.height = 0
             errorToRemove.frame = errorFrame
+
             var insertFrame = insertToRemove.frame
             insertFrame.size.height = 0
             insertToRemove.frame = insertFrame
-            
-            for counter in indexToDelete+1..<self.errorFields.count {
-                var currentValueFrame = self.valueFields[counter].frame
-                var currentErrorFrame = self.errorFields[counter].frame
-                var currentInsertFrame = self.insertButtons[counter].frame
-                self.valueFields[counter].frame = CGRectMake(currentValueFrame.origin.x, currentValueFrame.origin.y-self.layerHeight, currentValueFrame.size.width, currentValueFrame.size.height)
-                self.errorFields[counter].frame = CGRectMake(currentErrorFrame.origin.x, currentErrorFrame.origin.y-self.layerHeight, currentErrorFrame.size.width, currentErrorFrame.size.height)
-                self.insertButtons[counter].frame = CGRectMake(currentInsertFrame.origin.x, currentInsertFrame.origin.y-self.layerHeight, currentInsertFrame.size.width, currentInsertFrame.size.height)
+
+            for counter in indexToDelete..<self.errorFields.count {
+                let currentValueFrame = self.valueFields[counter].frame
+                let currentErrorFrame = self.errorFields[counter].frame
+                let currentInsertFrame = self.insertButtons[counter].frame
+                self.valueFields[counter].frame = CGRect(x: currentValueFrame.origin.x, y: currentValueFrame.origin.y - self.layerHeight, width: currentValueFrame.size.width, height: currentValueFrame.size.height)
+                self.errorFields[counter].frame = CGRect(x: currentErrorFrame.origin.x, y: currentErrorFrame.origin.y - self.layerHeight, width: currentErrorFrame.size.width, height: currentErrorFrame.size.height)
+                self.insertButtons[counter].frame = CGRect(x: currentInsertFrame.origin.x, y: currentInsertFrame.origin.y - self.layerHeight, width: currentInsertFrame.size.width, height: currentInsertFrame.size.height)
             }
-            var currentInsertFrame = self.insertButtons[self.errorFields.count].frame
-            self.insertButtons[self.errorFields.count].frame = CGRectMake(currentInsertFrame.origin.x, currentInsertFrame.origin.y-self.layerHeight, currentInsertFrame.size.width, currentInsertFrame.size.height)
-            }) { (completed: Bool) -> Void in
-                if completed {
-                    NSNotificationCenter.defaultCenter().removeObserver(self, name: UITextFieldTextDidEndEditingNotification, object: valueToRemove)
-                    NSNotificationCenter.defaultCenter().removeObserver(self, name: UITextFieldTextDidEndEditingNotification, object: errorToRemove)
-                    if valueToRemove.isFirstResponder() {
-                        if self.valueFields.count-1 == indexToDelete {
-                            self.valueFields[indexToDelete-1].becomeFirstResponder()
-                        } else {
-                            self.valueFields[indexToDelete+1].becomeFirstResponder()
-                        }
-                    }
-                    self.valueFields.removeAtIndex(indexToDelete)
-                    self.errorFields.removeAtIndex(indexToDelete)
-                    self.insertButtons.removeAtIndex(indexToDelete)
-                    
-                    valueToRemove.removeFromSuperview()
-                    errorToRemove.removeFromSuperview()
-                    insertToRemove.removeFromSuperview()
-                }
-        }
-        
-        var contentOffset = self.scrollView.contentOffset
-        var contentHeight = self.insertButtons.last!.frame.size.height + self.insertButtons.last!.frame.origin.y
-        var displayedContentHeight = contentHeight - contentOffset.y
-        var distBetweenBottoms = self.scrollView.bounds.size.height-displayedContentHeight //if requires change, this is positive (there is whitespace showing)
-        if contentOffset.y != self.initialContentOffsetY &&  distBetweenBottoms>0  {
-            contentOffset.y = max(self.initialContentOffsetY, contentOffset.y-distBetweenBottoms)
-            self.scrollView.setContentOffset(contentOffset, animated: true)
-        } else {
+            if let lastInsert = self.insertButtons.last {
+                let currentInsertFrame = lastInsert.frame
+                lastInsert.frame = CGRect(x: currentInsertFrame.origin.x, y: currentInsertFrame.origin.y - self.layerHeight, width: currentInsertFrame.size.width, height: currentInsertFrame.size.height)
+            }
+        }) { _ in
+            valueToRemove.removeFromSuperview()
+            errorToRemove.removeFromSuperview()
+            insertToRemove.removeFromSuperview()
             self.scrollViewContentChanged()
         }
-        
+
+        if let lastFrame = self.insertButtons.last?.frame {
+            var contentOffset = self.scrollView.contentOffset
+            let contentHeight = lastFrame.size.height + lastFrame.origin.y
+            let displayedContentHeight = contentHeight - contentOffset.y
+            let distBetweenBottoms = self.scrollView.bounds.size.height - displayedContentHeight
+            if contentOffset.y != self.initialContentOffsetY && distBetweenBottoms > 0 {
+                contentOffset.y = max(self.initialContentOffsetY, contentOffset.y - distBetweenBottoms)
+                self.scrollView.setContentOffset(contentOffset, animated: true)
+            } else {
+                self.scrollViewContentChanged()
+            }
+        }
+
         return false
     }
-    
-    override func prepareForSegue(segue: UIStoryboardSegue, sender: AnyObject?) {
-        if segue.identifier == "Edit Units" {
-            var unitsEditor = segue.destinationViewController as UnitsEditViewController
-            unitsEditor.conversion = self.finalUnits!
-            unitsEditor.units = self.values!.first!.convertTo(self.finalUnits!).u
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        if segue.identifier == "Edit Units", let unitsEditor = segue.destination as? UnitsEditViewController {
+            unitsEditor.conversion = currentConversion
+            if let first = self.values?.first {
+                unitsEditor.units = first.convertTo(currentConversion).u
+            } else {
+                unitsEditor.units = SpecificUnits()
+            }
             unitsEditor.delegate = self
         }
     }
-    
-    func scrollViewDidEndScrollingAnimation(scrollView: UIScrollView) {
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         self.scrollViewContentChanged()
     }
-    
-    func pickUnits(units: SpecificUnits, conversion: [UnitType : Unit]) {
-        var currentUnits = self.values!.first!.convertTo(finalUnits).u
+
+    func pickUnits(_ units: SpecificUnits, conversion: [UnitType: Unit]) {
+        guard let vals = values, let first = vals.first, let valueIndex = valueIndex else { return }
+        let currentUnits = first.convertTo(finalUnits).u
         finalUnits = conversion
-        delegate?.finalUnitsChanged(finalUnits!, index: valueIndex!)
+        delegate?.finalUnitsChanged(conversion, index: valueIndex)
+
         var newValues = [M]()
-        for m in values! {
-            //I want the displayed value of m to not change.
-            //so if M is 10 kilometers and I want it to be 10 miles. m has v of 10000 and it should change to value of 16,093.44
-            //therefore I can't just strip the units, I have to divide by the current specific units
+        for m in vals {
+            // Keep displayed numeric value unchanged when changing units
             newValues.append(m / currentUnits * units)
         }
         values = newValues
-        delegate?.valuesChanged(values!, index: valueIndex!)
-        
+        delegate?.valuesChanged(newValues, index: valueIndex)
+
         self.resetTitle()
     }
-    
 }

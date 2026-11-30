@@ -8,145 +8,191 @@
 
 import Foundation
 
-//multiplication should go before paretheses and unary operations, which get changed into substitutions, if they are not preceded by an operator.
+// Multiplication should go before parentheses and unary operations, which get changed into substitutions,
+// if they are not preceded by an operator.
 let formulaSubPrefix = "@#&"
-//after a substitution is checked for preceding multiplication, change it to this substitution
+// After a substitution is checked for preceding multiplication, change it to this substitution.
 let finalSubPrefix = "@&"
 let negativeSub = "—"
 
-let unaryFuncs: [String: (FE)->Formula] = ["sqrt": sqrt, "exp": exp, "ln": log, "sin": sin, "cos": cos, "tan": tan]
-func id(m: FE) -> Formula {
+let unaryFuncs: [String: (FE) -> Formula] = [
+    "sqrt": sqrt,
+    "exp": exp,
+    "ln": log,
+    "sin": sin,
+    "cos": cos,
+    "tan": tan
+]
+
+func id(_ m: FE) -> Formula {
     return Formula(.Identity, m)
 }
-//an operation is an indication that what follows is an expression. therefore, what follows shouldn't start with * and if it starts with - that means negative
-let operators = ["*", "+", "^", "-", "/", "^", "("]
+
+// An operator indicates that what follows is an expression, so what follows shouldn't start with *
+// and if it starts with - that means negation.
+let operators = ["*", "+", "^", "-", "/", "("]
 
 extension String {
-    
-    subscript (r: Range<Int>) -> String {
-        var start = advance(startIndex, r.startIndex)
-            var end = advance(startIndex, r.endIndex)
-            return substringWithRange(Range(start: start, end: end))
+    subscript(r: Range<Int>) -> String {
+        let start = index(startIndex, offsetBy: r.lowerBound)
+        let end = index(startIndex, offsetBy: r.upperBound)
+        return String(self[start..<end])
     }
-    
-    func computed(_ vars: [Variable: M]=[:]) -> M? {
+
+    func computed(_ vars: [Variable: M] = [:]) -> M? {
         return self.formula().computed(vars)
     }
-    
-    //TODO: Error checking
-    func formula(var _ subs: [String: Formula] = [:]) -> Formula {
-        //go through and replace all instances of parentheses with substitutions. substitutions have a prefix followed by an increasing integer.
-        //this is a recursive function. first check if self has been simplified to a substitution
+
+    func formula(_ initialSubs: [String: Formula] = [:]) -> Formula {
+        var subs = initialSubs
+        let compact = self.components(separatedBy: .whitespacesAndNewlines).joined()
+        if compact != self {
+            return compact.formula(subs)
+        }
+
         if let form = subs[self] {
             return form
         }
-        if let form = subs[self.stringByReplacingOccurrencesOfString(finalSubPrefix, withString: formulaSubPrefix)] {
+        if let form = subs[self.replacingOccurrences(of: finalSubPrefix, with: formulaSubPrefix)] {
             return form
         }
-        //find outermost paren indices
-        var nestedParens: Int = 0
-        //start and ending index of part between parentheses
-        var startingIndex: Int = 0
-        var endingIndex: Int = 0
-        for (index, character) in enumerate(self) {
-            if character=="(" {
+
+        // Find outermost matching parenthesis indices
+        var nestedParens = 0
+        var startingIndex = -1
+        var endingIndex = -1
+        for (idx, character) in self.enumerated() {
+            if character == "(" {
                 if nestedParens == 0 {
-                    startingIndex = index+1
+                    startingIndex = idx + 1
                 }
-                nestedParens++
-            }
-            if character == ")" {
-                if nestedParens == 1 {
-                    endingIndex = index
+                nestedParens += 1
+            } else if character == ")" {
+                nestedParens -= 1
+                if nestedParens == 0 && startingIndex >= 0 {
+                    endingIndex = idx
                     break
                 }
-                nestedParens--
             }
         }
-        if startingIndex>0 && endingIndex>0 {
-            //find the in-between characters, replace them with a substitution, and recurse.
-            var inBetween = self[startingIndex..<endingIndex]
-            var beforeParen = self[0..<startingIndex-1]
+
+        if startingIndex > 0 && endingIndex >= startingIndex {
+            let inBetween = self[startingIndex..<endingIndex]
+            let beforeParen = self[0..<(startingIndex - 1)]
             var unaryStr: String?
-            var unaryFunc: FE->Formula = id
+            var unaryFunc: (FE) -> Formula = id
             for (possibleUnary, function) in unaryFuncs {
-                if beforeParen.hasSuffix(possibleUnary) && countElements(possibleUnary)>countElements(unaryStr) {
+                if beforeParen.hasSuffix(possibleUnary) && possibleUnary.count > (unaryStr?.count ?? 0) {
                     unaryStr = possibleUnary
                     unaryFunc = function
                 }
             }
-            var subString = formulaSubPrefix+String(subs.count)
-            subs[subString] = unaryFunc(inBetween.formula(subs))
-            return self.stringByReplacingCharactersInRange(Range(start: advance(startIndex, startingIndex-1-countElements(unaryStr)), end: advance(startIndex, endingIndex+1)), withString: subString).formula(subs)
-        }
-        
-        if let range = self.rangeOfString("-") {
-            if range.startIndex==startIndex {
-                return self.stringByReplacingCharactersInRange(range, withString: negativeSub).formula(subs)
+            var subIdx = subs.count
+            var subString = formulaSubPrefix + String(subIdx)
+            while subs[subString] != nil {
+                subIdx += 1
+                subString = formulaSubPrefix + String(subIdx)
             }
+            subs[subString] = unaryFunc(inBetween.formula(subs))
+            let replaceStart = index(startIndex, offsetBy: startingIndex - 1 - (unaryStr?.count ?? 0))
+            let replaceEnd = index(startIndex, offsetBy: endingIndex + 1)
+            let replaced = self.replacingCharacters(in: replaceStart..<replaceEnd, with: subString)
+            return replaced.formula(subs)
+        }
+
+        // Replace unary leading '-' with negativeSub
+        if self.hasPrefix("-") {
+            let rest = String(self.dropFirst())
+            return (negativeSub + rest).formula(subs)
         }
         for op in operators {
-            if let range = self.rangeOfString(op+"-") {
-                return self.stringByReplacingCharactersInRange(range, withString: op+negativeSub).formula(subs)
+            if let range = self.range(of: op + "-") {
+                return self.replacingCharacters(in: range, with: op + negativeSub).formula(subs)
             }
         }
-        
-        if let range = self.rangeOfString(formulaSubPrefix) {
-            if range.startIndex==startIndex {
-                return self.stringByReplacingCharactersInRange(range, withString: finalSubPrefix).formula(subs);
+
+        // Handle implicit multiplication before substitutions
+        if let range = self.range(of: formulaSubPrefix) {
+            if range.lowerBound == startIndex {
+                return self.replacingCharacters(in: range, with: finalSubPrefix).formula(subs)
             }
-            var beforeRange = self.substringToIndex(range.startIndex)
-            var endsInOperator = false
-            for op in operators {
-                if beforeRange.hasSuffix(op) {
-                    endsInOperator = true
-                }
-            }
+            let beforeRange = String(self[..<range.lowerBound])
+            let endsInOperator = operators.contains { beforeRange.hasSuffix($0) } || beforeRange.hasSuffix(negativeSub)
             if endsInOperator {
-                return self.stringByReplacingCharactersInRange(range, withString: finalSubPrefix).formula(subs)
+                return self.replacingCharacters(in: range, with: finalSubPrefix).formula(subs)
             } else {
-                return self.stringByReplacingCharactersInRange(range, withString: "*"+finalSubPrefix).formula(subs)
+                return self.replacingCharacters(in: range, with: "*" + finalSubPrefix).formula(subs)
             }
         }
-        
-        
-        if let range = self.rangeOfString("+") {
-            return Formula(.Add, self.substringWithRange(Range(start: startIndex, end: range.startIndex)).formula(subs), self.substringWithRange(Range(start: range.endIndex, end: endIndex)).formula(subs))
+
+        // Lowest precedence: + and - (left-associative -> split at rightmost operator, skipping scientific notation e+/e-)
+        if let splitIdx = rightmostBinaryOperator(in: ["+", "-"]) {
+            let opChar = self[splitIdx]
+            let lhs = String(self[..<splitIdx])
+            let rhs = String(self[index(after: splitIdx)...])
+            if opChar == "+" {
+                return Formula(.Add, lhs.formula(subs), rhs.formula(subs))
+            } else {
+                return Formula(.Subtract, lhs.formula(subs), rhs.formula(subs))
+            }
         }
-        if let range = self.rangeOfString("-") {
-            return Formula(.Subtract, self.substringWithRange(Range(start: startIndex, end: range.startIndex)).formula(subs), self.substringWithRange(Range(start: range.endIndex, end: endIndex)).formula(subs))
+
+        // Next precedence: * and / (left-associative -> split at rightmost operator)
+        if let splitIdx = rightmostBinaryOperator(in: ["*", "/"]) {
+            let opChar = self[splitIdx]
+            let lhs = String(self[..<splitIdx])
+            let rhs = String(self[index(after: splitIdx)...])
+            if opChar == "*" {
+                return Formula(.Multiply, lhs.formula(subs), rhs.formula(subs))
+            } else {
+                return Formula(.Divide, lhs.formula(subs), rhs.formula(subs))
+            }
         }
-        //uh oh. subtraction will be tricky, because it can also be negation
-        if let range = self.rangeOfString("*") {
-            return Formula(.Multiply, self.substringWithRange(Range(start: startIndex, end: range.startIndex)).formula(subs), self.substringWithRange(Range(start: range.endIndex, end: endIndex)).formula(subs))
+
+        // Highest binary precedence: ^ (right-associative -> split at leftmost operator)
+        if let range = self.range(of: "^") {
+            let lhs = String(self[..<range.lowerBound])
+            let rhs = String(self[range.upperBound...])
+            return Formula(.Power, lhs.formula(subs), rhs.formula(subs))
         }
-        if let range = self.rangeOfString("/") {
-            return Formula(.Divide, self.substringWithRange(Range(start: startIndex, end: range.startIndex)).formula(subs), self.substringWithRange(Range(start: range.endIndex, end: endIndex)).formula(subs))
+
+        // Unary negation
+        if self.hasPrefix(negativeSub) && self.count > negativeSub.count {
+            let rest = String(self.dropFirst(negativeSub.count))
+            return Formula(.Negate, rest.formula(subs))
         }
-        if let range = self.rangeOfString("^") {
-            return Formula(.Power, self.substringWithRange(Range(start: startIndex, end: range.startIndex)).formula(subs), self.substringWithRange(Range(start: range.endIndex, end: endIndex)).formula(subs))
-        }
-        
-        if self.hasPrefix(negativeSub) {
-            return Formula(.Negate, self.substringFromIndex(advance(startIndex, 1)).formula(subs))
-        }
-        
+
         if let valueMustBe = self.toDouble() {
             return Formula(.Identity, M(v: valueMustBe))
         }
+
         return Formula(.Identity, Variable(str: self))
     }
-}
 
-func countElements(s: String?) -> Int {
-    if let str = s {
-        return countElements(str)
+    private func rightmostBinaryOperator(in targets: Set<Character>) -> String.Index? {
+        var idx = endIndex
+        while idx > startIndex {
+            idx = index(before: idx)
+            let ch = self[idx]
+            if targets.contains(ch) && idx > startIndex {
+                // Skip scientific notation exponent sign (e.g. 1e-3, 2.5E+4)
+                if ch == "+" || ch == "-" {
+                    let prevIdx = index(before: idx)
+                    let prevChar = self[prevIdx]
+                    if (prevChar == "e" || prevChar == "E") && prevIdx > startIndex {
+                        let beforeE = self[index(before: prevIdx)]
+                        if beforeE.isNumber || beforeE == "." {
+                            continue
+                        }
+                    }
+                }
+                return idx
+            }
+        }
+        return nil
     }
-    return 0
-}
 
-extension String {
     func toDouble() -> Double? {
-        return NSNumberFormatter().numberFromString(self)?.doubleValue
+        return Double(self)
     }
 }
