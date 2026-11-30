@@ -146,6 +146,11 @@ struct Units: Equatable, Codable {
         units = Bag()
     }
 
+    func checkedPower(_ p: Double) -> Units? {
+        guard let powered = units.checkedPower(p) else { return nil }
+        return Units(powered)
+    }
+
     init(_ units: Bag<UnitType>) {
         self.units = units
     }
