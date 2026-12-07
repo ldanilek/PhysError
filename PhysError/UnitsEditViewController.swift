@@ -9,108 +9,125 @@
 import Foundation
 import UIKit
 
-protocol UnitsEditorDelegate {
-    func pickUnits(units: SpecificUnits, conversion: [UnitType: Unit])
+protocol UnitsEditorDelegate: AnyObject {
+    func pickUnits(_ units: SpecificUnits, conversion: [UnitType: Unit])
 }
 
 class UnitsEditViewController: UITableViewController {
-    
+
     var units: SpecificUnits = SpecificUnits()
-    var conversion = [UnitType: Unit]()
-    var steppers: [UIStepper: NSIndexPath] = [:]
-    var stepperForIndex: [NSIndexPath: UIStepper] = [:]
-    var delegate: UnitsEditorDelegate?
-    
-    override func tableView(tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return unitStrings[section].units.count
-    }
-    
-    override func tableView(tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        return unitStrings[section].unitType
-    }
-    
-    override func numberOfSectionsInTableView(tableView: UITableView) -> Int {
-        return unitStrings.count
-    }
-    
-    override func viewWillDisappear(animated: Bool) {
-        delegate?.pickUnits(units, conversion: conversion)
-    }
-    
-    func configureCell(cell: UITableViewCell, atIndexPath indexPath: NSIndexPath) {
-        var unitInfoAtIndexPath = unitStrings[indexPath.section].units[indexPath.row]
-        cell.textLabel.text = unitInfoAtIndexPath.name
-        
-        if let alreadyCreatedStepper = stepperForIndex[indexPath] {
-            cell.accessoryView = alreadyCreatedStepper
-        } else {
-            var stepper = UIStepper()
-            stepper.minimumValue = -100
-            stepper.maximumValue = 100
-            stepper.stepValue = 1
-            var data: [Unit: Int] = units.units.data
-            stepper.value = Double(data[unitInfoAtIndexPath.unit] ?? 0)
-            stepper.addTarget(self, action: "stepperChanged:", forControlEvents: UIControlEvents.ValueChanged)
-            steppers[stepper] = indexPath
-            stepperForIndex[indexPath] = stepper
-            cell.accessoryView = stepper
-            stepper.enabled = shouldEnableStepper(atIndexPath: indexPath)
-            UIView.animateWithDuration(0.2, animations: { () -> Void in
-                stepper.alpha = stepper.enabled ? 1 : 0.1
-            })
-        }
-        
-    }
-    
-    override func tableView(tableView: UITableView, shouldHighlightRowAtIndexPath indexPath: NSIndexPath) -> Bool {
-        return false
-    }
-    
-    func shouldEnableStepper(atIndexPath indexPath: NSIndexPath) -> Bool {
-        var unitForSelection = unitStrings[indexPath.section].units[indexPath.row].unit
-        var unitForType = conversion[unitForSelection.type]
-        return unitForType == nil || unitForType! == unitForSelection
-    }
-    
+    var conversion: [UnitType: Unit] = [:]
+    private var unitPowers: [Unit: Int] = [:]
+    private var steppers: [UIStepper: IndexPath] = [:]
+    private var stepperForIndex: [IndexPath: UIStepper] = [:]
+    weak var delegate: UnitsEditorDelegate?
+
     override func viewDidLoad() {
         super.viewDidLoad()
-    }
-    
-    override func viewDidAppear(animated: Bool) {
-        super.viewDidAppear(animated)
-        updateUnits()
-    }
-    
-    func updateUnits() {
-        units = SpecificUnits()
-        for (stepper, indexPath) in steppers {
-            if Int(stepper.value) != 0 {
-                var unit = unitStrings[indexPath.section].units[indexPath.row].unit
-                units *= unit ** Int(stepper.value)
-                conversion[unit.type] = unit
-            }
-        }
-        for (stepper, indexPath) in steppers {
-            stepper.enabled = shouldEnableStepper(atIndexPath: indexPath)
-            UIView.animateWithDuration(0.2, animations: { () -> Void in
-                stepper.alpha = stepper.enabled ? 1 : 0.1
-            })
+        self.tableView.backgroundColor = .systemBackground
+        self.tableView.accessibilityIdentifier = "unitsTableView"
+        self.unitPowers = units.units.data
+        for (unit, power) in unitPowers where power != 0 {
+            conversion[unit.type] = unit
         }
         self.title = units.description
     }
-    
-    func stepperChanged(stepper: UIStepper) {
-        if Int(stepper.value) == 0 {
-            var indexPath = steppers[stepper]!
-            conversion[unitStrings[indexPath.section].units[indexPath.row].unit.type] = nil
-        }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
         updateUnits()
     }
-    
-    override func tableView(tableView: UITableView, cellForRowAtIndexPath indexPath: NSIndexPath) -> UITableViewCell {
-        let cell = UITableViewCell(style: UITableViewCellStyle.Value1, reuseIdentifier: "H")
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        delegate?.pickUnits(units, conversion: conversion)
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        return unitStrings.count
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return unitStrings[section].units.count
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        return unitStrings[section].unitType
+    }
+
+    override func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool {
+        return false
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "UnitCell", for: indexPath)
         self.configureCell(cell, atIndexPath: indexPath)
         return cell
     }
-    
+
+    func configureCell(_ cell: UITableViewCell, atIndexPath indexPath: IndexPath) {
+        let unitInfo = unitStrings[indexPath.section].units[indexPath.row]
+        let power = unitPowers[unitInfo.unit] ?? 0
+
+        var config = cell.defaultContentConfiguration()
+        config.text = power == 0 ? unitInfo.name : "\(unitInfo.name) (\(power))"
+        cell.contentConfiguration = config
+
+        let stepper: UIStepper
+        if let existingStepper = stepperForIndex[indexPath] {
+            stepper = existingStepper
+        } else {
+            stepper = UIStepper()
+            stepper.minimumValue = -100
+            stepper.maximumValue = 100
+            stepper.stepValue = 1
+            stepper.addTarget(self, action: #selector(stepperChanged(_:)), for: .valueChanged)
+            stepper.accessibilityIdentifier = "unitStepper_\(unitInfo.name)"
+            steppers[stepper] = indexPath
+            stepperForIndex[indexPath] = stepper
+        }
+
+        stepper.value = Double(power)
+        stepper.isEnabled = shouldEnableStepper(atIndexPath: indexPath)
+        stepper.alpha = stepper.isEnabled ? 1.0 : 0.25
+        cell.accessoryView = stepper
+    }
+
+    func shouldEnableStepper(atIndexPath indexPath: IndexPath) -> Bool {
+        let unitForSelection = unitStrings[indexPath.section].units[indexPath.row].unit
+        let unitForType = conversion[unitForSelection.type]
+        return unitForType == nil || unitForType == unitForSelection
+    }
+
+    func updateUnits() {
+        units = SpecificUnits(unitPowers)
+        for (stepper, indexPath) in steppers {
+            stepper.isEnabled = shouldEnableStepper(atIndexPath: indexPath)
+            UIView.animate(withDuration: 0.2) {
+                stepper.alpha = stepper.isEnabled ? 1.0 : 0.25
+            }
+            if let cell = tableView.cellForRow(at: indexPath) {
+                let unitInfo = unitStrings[indexPath.section].units[indexPath.row]
+                let power = unitPowers[unitInfo.unit] ?? 0
+                var config = cell.defaultContentConfiguration()
+                config.text = power == 0 ? unitInfo.name : "\(unitInfo.name) (\(power))"
+                cell.contentConfiguration = config
+            }
+        }
+        self.title = units.description
+    }
+
+    @objc func stepperChanged(_ stepper: UIStepper) {
+        guard let indexPath = steppers[stepper] else { return }
+        let unit = unitStrings[indexPath.section].units[indexPath.row].unit
+        let newPower = Int(stepper.value)
+        if newPower == 0 {
+            unitPowers[unit] = nil
+            conversion[unit.type] = nil
+        } else {
+            unitPowers[unit] = newPower
+            conversion[unit.type] = unit
+        }
+        updateUnits()
+    }
 }

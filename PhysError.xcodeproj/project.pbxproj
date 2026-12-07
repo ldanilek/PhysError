@@ -8,8 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		9B54BFA319F487D9002EDE0E /* PhysicsUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */; };
-		9B54BFA419F487D9002EDE0E /* PhysicsUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B54BFA219F487D9002EDE0E /* PhysicsUnits.swift */; };
 		9B70E78019F1914D003C6431 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E77F19F1914D003C6431 /* AppDelegate.swift */; };
+		9B70E81019F1914D003C6431 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E80F19F1914D003C6431 /* SceneDelegate.swift */; };
 		9B70E78319F1914D003C6431 /* PhysError.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E78119F1914D003C6431 /* PhysError.xcdatamodeld */; };
 		9B70E78519F1914D003C6431 /* MasterViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E78419F1914D003C6431 /* MasterViewController.swift */; };
 		9B70E78719F1914D003C6431 /* DetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E78619F1914D003C6431 /* DetailViewController.swift */; };
@@ -19,20 +19,24 @@
 		9B70E79B19F1914D003C6431 /* PhysErrorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E79A19F1914D003C6431 /* PhysErrorTests.swift */; };
 		9B70E7A719F19B40003C6431 /* Project.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A619F19B40003C6431 /* Project.swift */; };
 		9B70E7AB19F1A51E003C6431 /* ComplexMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A819F1A51E003C6431 /* ComplexMath.swift */; };
-		9B70E7AC19F1A51E003C6431 /* ComplexMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A819F1A51E003C6431 /* ComplexMath.swift */; };
 		9B70E7AD19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */; };
-		9B70E7AE19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7A919F1A51E003C6431 /* PhysicalMeasurement.swift */; };
 		9B70E7AF19F1A51E003C6431 /* StringMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7AA19F1A51E003C6431 /* StringMath.swift */; };
-		9B70E7B019F1A51E003C6431 /* StringMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7AA19F1A51E003C6431 /* StringMath.swift */; };
 		9B70E7B319F1A54A003C6431 /* Bag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B219F1A54A003C6431 /* Bag.swift */; };
-		9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B219F1A54A003C6431 /* Bag.swift */; };
 		9B70E7B619F20C4B003C6431 /* ValuesEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */; };
 		9B70E7B819F20CA9003C6431 /* FormulaEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E7B719F20CA9003C6431 /* FormulaEditViewController.swift */; };
 		9B95C3E219F3B1610070CD7F /* UnitsEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B95C3E119F3B1610070CD7F /* UnitsEditViewController.swift */; };
+		9B70E80919F1914D003C6431 /* PhysErrorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B70E80819F1914D003C6431 /* PhysErrorUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		9B70E79519F1914D003C6431 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9B70E77219F1914D003C6431 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9B70E77919F1914D003C6431;
+			remoteInfo = PhysError;
+		};
+		9B70E80319F1914D003C6431 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9B70E77219F1914D003C6431 /* Project object */;
 			proxyType = 1;
@@ -46,6 +50,7 @@
 		9B70E77A19F1914D003C6431 /* PhysError.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PhysError.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B70E77E19F1914D003C6431 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9B70E77F19F1914D003C6431 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		9B70E80F19F1914D003C6431 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		9B70E78219F1914D003C6431 /* PhysError.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = PhysError.xcdatamodel; sourceTree = "<group>"; };
 		9B70E78419F1914D003C6431 /* MasterViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasterViewController.swift; sourceTree = "<group>"; };
 		9B70E78619F1914D003C6431 /* DetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailViewController.swift; sourceTree = "<group>"; };
@@ -63,6 +68,8 @@
 		9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ValuesEditViewController.swift; sourceTree = "<group>"; };
 		9B70E7B719F20CA9003C6431 /* FormulaEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FormulaEditViewController.swift; sourceTree = "<group>"; };
 		9B95C3E119F3B1610070CD7F /* UnitsEditViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UnitsEditViewController.swift; sourceTree = "<group>"; };
+		9B70E80219F1914D003C6431 /* PhysErrorUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PhysErrorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		9B70E80819F1914D003C6431 /* PhysErrorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysErrorUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +87,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9B70E80619F1914D003C6431 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -88,6 +102,7 @@
 			children = (
 				9B70E77C19F1914D003C6431 /* PhysError */,
 				9B70E79719F1914D003C6431 /* PhysErrorTests */,
+				9B70E80A19F1914D003C6431 /* PhysErrorUITests */,
 				9B70E77B19F1914D003C6431 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -97,6 +112,7 @@
 			children = (
 				9B70E77A19F1914D003C6431 /* PhysError.app */,
 				9B70E79419F1914D003C6431 /* PhysErrorTests.xctest */,
+				9B70E80219F1914D003C6431 /* PhysErrorUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -105,6 +121,7 @@
 			isa = PBXGroup;
 			children = (
 				9B70E77F19F1914D003C6431 /* AppDelegate.swift */,
+				9B70E80F19F1914D003C6431 /* SceneDelegate.swift */,
 				9B70E78419F1914D003C6431 /* MasterViewController.swift */,
 				9B70E78619F1914D003C6431 /* DetailViewController.swift */,
 				9B70E7B519F20C4B003C6431 /* ValuesEditViewController.swift */,
@@ -158,6 +175,14 @@
 			name = Model;
 			sourceTree = "<group>";
 		};
+		9B70E80A19F1914D003C6431 /* PhysErrorUITests */ = {
+			isa = PBXGroup;
+			children = (
+				9B70E80819F1914D003C6431 /* PhysErrorUITests.swift */,
+			);
+			path = PhysErrorUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -196,13 +221,31 @@
 			productReference = 9B70E79419F1914D003C6431 /* PhysErrorTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		9B70E80119F1914D003C6431 /* PhysErrorUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9B70E80B19F1914D003C6431 /* Build configuration list for PBXNativeTarget "PhysErrorUITests" */;
+			buildPhases = (
+				9B70E80519F1914D003C6431 /* Sources */,
+				9B70E80619F1914D003C6431 /* Frameworks */,
+				9B70E80719F1914D003C6431 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9B70E80419F1914D003C6431 /* PBXTargetDependency */,
+			);
+			name = PhysErrorUITests;
+			productName = PhysErrorUITests;
+			productReference = 9B70E80219F1914D003C6431 /* PhysErrorUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
 		9B70E77219F1914D003C6431 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				LastUpgradeCheck = 0600;
+				LastUpgradeCheck = 2600;
 				ORGANIZATIONNAME = ShipShape;
 				TargetAttributes = {
 					9B70E77919F1914D003C6431 = {
@@ -210,6 +253,10 @@
 					};
 					9B70E79319F1914D003C6431 = {
 						CreatedOnToolsVersion = 6.0.1;
+						TestTargetID = 9B70E77919F1914D003C6431;
+					};
+					9B70E80119F1914D003C6431 = {
+						CreatedOnToolsVersion = 26.0;
 						TestTargetID = 9B70E77919F1914D003C6431;
 					};
 				};
@@ -229,6 +276,7 @@
 			targets = (
 				9B70E77919F1914D003C6431 /* PhysError */,
 				9B70E79319F1914D003C6431 /* PhysErrorTests */,
+				9B70E80119F1914D003C6431 /* PhysErrorUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -251,6 +299,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		9B70E80719F1914D003C6431 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -262,6 +317,7 @@
 				9B54BFA319F487D9002EDE0E /* PhysicsUnits.swift in Sources */,
 				9B70E78319F1914D003C6431 /* PhysError.xcdatamodeld in Sources */,
 				9B70E78019F1914D003C6431 /* AppDelegate.swift in Sources */,
+				9B70E81019F1914D003C6431 /* SceneDelegate.swift in Sources */,
 				9B70E7AB19F1A51E003C6431 /* ComplexMath.swift in Sources */,
 				9B70E7A719F19B40003C6431 /* Project.swift in Sources */,
 				9B70E7AF19F1A51E003C6431 /* StringMath.swift in Sources */,
@@ -278,12 +334,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9B70E7B419F1A54A003C6431 /* Bag.swift in Sources */,
-				9B54BFA419F487D9002EDE0E /* PhysicsUnits.swift in Sources */,
-				9B70E7B019F1A51E003C6431 /* StringMath.swift in Sources */,
-				9B70E7AC19F1A51E003C6431 /* ComplexMath.swift in Sources */,
 				9B70E79B19F1914D003C6431 /* PhysErrorTests.swift in Sources */,
-				9B70E7AE19F1A51E003C6431 /* PhysicalMeasurement.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B70E80519F1914D003C6431 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B70E80919F1914D003C6431 /* PhysErrorUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -294,6 +353,11 @@
 			isa = PBXTargetDependency;
 			target = 9B70E77919F1914D003C6431 /* PhysError */;
 			targetProxy = 9B70E79519F1914D003C6431 /* PBXContainerItemProxy */;
+		};
+		9B70E80419F1914D003C6431 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9B70E77919F1914D003C6431 /* PhysError */;
+			targetProxy = 9B70E80319F1914D003C6431 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -321,7 +385,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_CXX_LIBRARY = "libc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -334,10 +398,11 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				COPY_PHASE_STRIP = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu99;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_OPTIMIZATION_LEVEL = 0;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -351,11 +416,13 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -364,7 +431,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++0x";
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_CXX_LIBRARY = "libc++";
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -377,20 +444,22 @@
 				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				COPY_PHASE_STRIP = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu99;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 			};
@@ -400,12 +469,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer: christopher danilek (W327C25K3N)";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer: christopher danilek (W327C25K3N)";
+				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = PhysError/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysError";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE = "";
 			};
 			name = Debug;
 		};
@@ -413,12 +481,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "iPhone Developer: christopher danilek (W327C25K3N)";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer: christopher danilek (W327C25K3N)";
+				CODE_SIGN_STYLE = Automatic;
 				INFOPLIST_FILE = PhysError/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysError";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE = "";
 			};
 			name = Release;
 		};
@@ -426,6 +493,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SDKROOT)/Developer/Library/Frameworks",
 					"$(inherited)",
@@ -436,6 +504,7 @@
 				);
 				INFOPLIST_FILE = PhysErrorTests/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysErrorTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhysError.app/PhysError";
 			};
@@ -445,14 +514,40 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(SDKROOT)/Developer/Library/Frameworks",
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = PhysErrorTests/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysErrorTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PhysError.app/PhysError";
+			};
+			name = Release;
+		};
+		9B70E80C19F1914D003C6431 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysErrorUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = PhysError;
+			};
+			name = Debug;
+		};
+		9B70E80D19F1914D003C6431 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = "Ship-Shape.PhysErrorUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = PhysError;
 			};
 			name = Release;
 		};
@@ -482,6 +577,15 @@
 			buildConfigurations = (
 				9B70E7A219F1914D003C6431 /* Debug */,
 				9B70E7A319F1914D003C6431 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9B70E80B19F1914D003C6431 /* Build configuration list for PBXNativeTarget "PhysErrorUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9B70E80C19F1914D003C6431 /* Debug */,
+				9B70E80D19F1914D003C6431 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
