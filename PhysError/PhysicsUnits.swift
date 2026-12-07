@@ -81,7 +81,7 @@ enum Unit: Int, CustomStringConvertible, Codable, Hashable, CaseIterable {
         case .Centimeters:
             return 0.01
         case .Millimeters:
-            return 0.001
+            return 0.01
         case .Feet:
             return 0.3048
         }
@@ -144,11 +144,6 @@ struct Units: Equatable, Codable {
 
     init() {
         units = Bag()
-    }
-
-    func checkedPower(_ p: Double) -> Units? {
-        guard let powered = units.checkedPower(p) else { return nil }
-        return Units(powered)
     }
 
     init(_ units: Bag<UnitType>) {

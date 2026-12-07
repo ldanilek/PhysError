@@ -13,8 +13,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, UISplitViewControllerDe
         guard let window = self.window,
               let splitViewController = window.rootViewController as? UISplitViewController else { return }
 
-        if !splitViewController.isCollapsed,
-           let navigationController = splitViewController.viewControllers.last as? UINavigationController {
+        if let navigationController = splitViewController.viewControllers.last as? UINavigationController {
             navigationController.topViewController?.navigationItem.leftBarButtonItem = splitViewController.displayModeButtonItem
         }
         splitViewController.delegate = self

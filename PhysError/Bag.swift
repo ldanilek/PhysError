@@ -59,7 +59,7 @@ struct Bag<T: Hashable & CustomStringConvertible>: CustomStringConvertible, Equa
     let data: [T: Int]
 
     init(_ data: [T: Int]) {
-        self.data = data.filter { $0.value != 0 }
+        self.data = data
     }
 
     init() {
@@ -71,11 +71,9 @@ struct Bag<T: Hashable & CustomStringConvertible>: CustomStringConvertible, Equa
     }
 
     func added(object obj: T, multiplicity: Int) -> Bag<T> {
-        guard multiplicity != 0 else { return self }
         var changingData = data
         if let currentOccurrences = data[obj] {
-            let updated = currentOccurrences + multiplicity
-            changingData[obj] = updated == 0 ? nil : updated
+            changingData[obj] = currentOccurrences + multiplicity
         } else {
             changingData[obj] = multiplicity
         }
@@ -106,23 +104,12 @@ struct Bag<T: Hashable & CustomStringConvertible>: CustomStringConvertible, Equa
         return changing
     }
 
-    func checkedPower(_ p: Double) -> Bag<T>? {
-        guard p.isFinite else { return nil }
+    func power(_ p: Double) -> Bag<T> {
         var changing = Bag<T>()
         for (obj, occurrences) in self.data {
-            let scaled = (Double(occurrences) * p).rounded()
-            guard scaled.isFinite, let newMultiplicity = Int(exactly: scaled) else {
-                return nil
-            }
-            if newMultiplicity != 0 {
-                changing = changing.added(object: obj, multiplicity: newMultiplicity)
-            }
+            changing = changing.added(object: obj, multiplicity: Int(round(Double(occurrences) * p)))
         }
         return changing
-    }
-
-    func power(_ p: Double) -> Bag<T> {
-        return checkedPower(p) ?? Bag<T>()
     }
 
     var description: String {
