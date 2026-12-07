@@ -300,7 +300,8 @@ struct Formula: FE, CustomStringConvertible {
             return val.withUnits(m.u)
         case .Power:
             guard let n = n, n.u == unitless else { return nil }
-            return val.withUnits(m.u ** n.v)
+            guard let poweredUnits = m.u.checkedPower(n.v) else { return nil }
+            return val.withUnits(poweredUnits)
         case .Ln:
             guard m.u == unitless else { return nil }
             return val
@@ -376,6 +377,9 @@ struct Formula: FE, CustomStringConvertible {
         case .Power:
             // d/dx(m^n) = m^n * n' * ln(m) + m^(n - 1) * n * m'
             guard let n = v2, let partialn = partialn else { return Formula(.Identity, M(0)) }
+            if partialm.isZero && partialn.isZero { return Formula(.Identity, M(0)) }
+            if partialn.isZero { return m ** (n - 1.0.m) * n * partialm }
+            if partialm.isZero { return m ** n * partialn * log(m) }
             return m ** n * partialn * log(m) + m ** (n - 1.0.m) * n * partialm
         case .Ln:
             if partialm.isZero { return Formula(.Identity, M(0)) }
